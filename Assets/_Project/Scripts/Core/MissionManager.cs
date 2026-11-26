@@ -16,6 +16,7 @@ namespace PatchRoom.Core
         public float deadline;        // minutes depuis minuit (ex. 16h = 960)
         public bool done, expired, late;
         public bool paid;             // le joueur a cliqué "Encaisser"
+        public bool personal;         // attaque contre TON PC (événement imprévu) : pas payé, mais grave si pas réglé
         public int reward, rep;       // calculés quand la mission est réglée
         public string notes = "";     // détails (retard, mode expert...)
         public Mission mission;
@@ -37,6 +38,7 @@ namespace PatchRoom.Core
         public bool paid;
         public int reward, rep;
         public string notes;
+        public bool personal;
     }
 
     /// <summary>
@@ -82,8 +84,13 @@ namespace PatchRoom.Core
 
         readonly System.Random rng = new System.Random();
 
+        /// <summary>Les tickets "ton PC est attaqué" ont des numéros à partir de 900 (ils ne comptent pas dans la suite des missions).</summary>
+        public const int PersonalBase = 900;
+        public string[] personalFiles = { "mission_perso_001", "mission_perso_002" };
+
         Mission LoadMission(int number)
         {
+            if (number >= PersonalBase) return MissionLoader.Load(personalFiles[(number - PersonalBase) % personalFiles.Length]);
             int index = number - 1;
             if (index < missionFiles.Length) return MissionLoader.Load(missionFiles[index]);
             return new Mission(MissionGenerator.Generate(index));
@@ -96,7 +103,7 @@ namespace PatchRoom.Core
         {
             foreach (var t in Today.Where(x => x.ToCash).ToList()) CashIn(t, automatic: true);
 
-            var expired = Today.Where(t => t.Open).ToList();
+            var expired = Today.Where(t => t.Open && !t.personal).ToList();
             foreach (var t in expired)
             {
                 t.expired = true;
@@ -114,7 +121,7 @@ namespace PatchRoom.Core
             bool weekend = (dayNumber - 1) % 7 >= 5;
             int count = dayNumber == 1 ? 3
                       : weekend ? 1 + rng.Next(2)
-                      : Mathf.Clamp(3 + state.reputation / 30 + rng.Next(3), 3, 7);
+                      : Mathf.Clamp(3 + state.reputation / 30 + rng.Next(3) + state.certs.Count, 3, 8);   // chaque certification attire des clients
             ScheduleArrivals(count, dayNumber);
             CheckArrivals();   // ceux qui écrivent dès 8:00
         }
@@ -149,6 +156,7 @@ namespace PatchRoom.Core
         void CheckArrivals()
         {
             if (day == null) return;
+            if (Outage.NoInternet) return;   // pas d'internet : les emails arriveront quand la connexion revient
             while (Pending.Count > 0 && day.Minutes >= Pending[0])
             {
                 float arrival = Pending[0];
@@ -225,6 +233,7 @@ namespace PatchRoom.Core
             {
                 if (!t.Open || t.late || day.Minutes <= t.deadline) continue;
                 t.late = true;
+                if (t.personal) { PersonalFailed(t); continue; }
                 if (t == ActiveTicket) Sfx.Play("error");
                 mail.Add(t.Client, $"RE: Ticket #{t.number:000} - toujours rien ?!",
                     $"Bonjour,\n\nIl est {day.Clock} et le problème n'est toujours pas réglé.\n" +
@@ -238,6 +247,7 @@ namespace PatchRoom.Core
         {
             var m = t.mission;
             t.done = true;
+            if (t.personal) { PersonalSolved(t); return; }
             Completed++;
 
             int reward = t.pay;
@@ -322,6 +332,65 @@ namespace PatchRoom.Core
             }
         }
 
+        // ---------- Attaque contre ton propre PC (événement imprévu) ----------
+
+        /// <summary>
+        /// Ton PC est attaqué : un ticket urgent (non payé) arrive. Pas réglé avant l'heure limite =
+        /// le pirate vole de l'argent sur ton compte. Renvoie le ticket créé (null s'il y en a déjà un aujourd'hui).
+        /// </summary>
+        public Ticket InjectPersonal(int variant, float minutesToFix)
+        {
+            if (day == null || Today.Any(x => x.personal)) return null;
+            int number = PersonalBase + Mathf.Abs(variant) % personalFiles.Length;
+            var m = LoadMission(number);
+            if (m == null) return null;
+            var t = new Ticket { number = number, mission = m, pay = 0, personal = true, deadline = day.Minutes + minutesToFix };
+            var e = mail.Add(m.Data.ticket.from, $"URGENT : {t.Subject}  -  à régler avant {DayCycle.Format(t.deadline)}",
+                string.Join("\n", m.Data.ticket.body) + "\n\n------------------------------------------\n" +
+                $"C'EST TON PROPRE PC : pas de paiement, mais si ce n'est pas réglé avant {DayCycle.Format(t.deadline)},\n" +
+                "le pirate peut voler de l'argent sur ton compte.\n\nClique sur 'Travailler sur ce ticket', puis ouvre le Terminal (>_).");
+            e.ticket = t.number;
+            Today.Add(t);
+            bool busyWithQuiz = Shell != null && Shell.QuizActive;
+            if (!busyWithQuiz && (ActiveTicket == null || !ActiveTicket.Open)) Select(t.number);
+            TicketArrived?.Invoke(t);
+            return t;
+        }
+
+        void PersonalSolved(Ticket t)
+        {
+            t.paid = true;   // rien à encaisser
+            t.reward = 0;
+            t.rep = 5;
+            state.reputation += t.rep;
+            Sfx.Play("success");
+            mail.Add("alerte@antivirus-pc.local", "Ton PC est protégé",
+                "Bravo ! La menace est supprimée et ton PC est de nouveau sûr.\n\n" +
+                "Un analyste qui protège bien ses propres machines inspire confiance : réputation +5.\n\nTon antivirus");
+            MissionCompleted?.Invoke(t.mission);
+        }
+
+        void PersonalFailed(Ticket t)
+        {
+            t.expired = true;
+            int stolen = Mathf.Min(state.money, 300 + rng.Next(5) * 100);
+            if (stolen > 0) state.Debit(stolen, Loc.Raw("Virement frauduleux (PC piraté)"));
+            state.reputation = Mathf.Max(0, state.reputation - 5);
+            Sfx.Play("error");
+            mail.Add("alerte@antivirus-pc.local", "TROP TARD : ton PC a été utilisé par le pirate",
+                $"Le pirate a eu le temps d'utiliser ton PC.\n\n" +
+                (stolen > 0 ? $"Un virement frauduleux de {stolen} DH est parti de ton compte.\n" : "") +
+                "Réputation -5.\n\nLa prochaine fois, règle les alertes sur ton propre PC en priorité !\n\nTon antivirus");
+            state.Sms(Loc.Raw("Banque"), Loc.R("Virement de {0} DH effectué depuis ton compte. Ce n'est pas toi ? Ton PC a été piraté.", stolen));
+        }
+
+        /// <summary>Coupure de courant : les clients comprennent, l'heure limite des tickets ouverts est repoussée.</summary>
+        public void ExtendDeadlines(float minutes)
+        {
+            foreach (var t in Today)
+                if (t.Open && !t.late) t.deadline = Mathf.Min(23.5f * 60f, t.deadline + minutes);
+        }
+
         static string Signature(Mission m) => string.IsNullOrEmpty(m.Data.signature) ? "Le client" : m.Data.signature;
 
         // ---------- Textes affichés ----------
@@ -363,7 +432,7 @@ namespace PatchRoom.Core
         public List<TicketSave> SaveTickets() => Today.Select(t => new TicketSave
         {
             number = t.number, pay = t.pay, deadline = t.deadline, done = t.done, expired = t.expired, late = t.late,
-            paid = t.paid, reward = t.reward, rep = t.rep, notes = t.notes
+            paid = t.paid, reward = t.reward, rep = t.rep, notes = t.notes, personal = t.personal
         }).ToList();
 
         public int ActiveNumber => ActiveTicket?.number ?? 0;
@@ -384,7 +453,7 @@ namespace PatchRoom.Core
                 // Anciennes sauvegardes : un ticket "done" sans montant était déjà payé
                 bool paid = s.paid || (s.done && s.reward <= 0);
                 Today.Add(new Ticket { number = s.number, mission = m, pay = s.pay, deadline = s.deadline, done = s.done, expired = s.expired, late = s.late,
-                                       paid = paid, reward = s.reward, rep = s.rep, notes = s.notes ?? "" });
+                                       paid = paid, reward = s.reward, rep = s.rep, notes = s.notes ?? "", personal = s.personal || s.number >= PersonalBase });
             }
             var active = Today.FirstOrDefault(t => t.number == activeNumber && t.Open) ?? Today.FirstOrDefault(t => t.Open) ?? Today.LastOrDefault();
             if (active != null) Select(active.number);

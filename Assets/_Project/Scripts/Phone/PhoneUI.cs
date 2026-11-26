@@ -539,6 +539,11 @@ namespace PatchRoom.Phone
             y += 40;
             GUI.Label(new Rect(x, y, w, 40), Loc.T("Supermarché d'en face : ouvert de 8:00 à 21:00 (sors par la porte d'entrée)."), small);
             y += 40;
+            if (RandomEvents.Instance != null && RandomEvents.Instance.StatusText != "")
+            {
+                GUI.Label(new Rect(x, y, w, 40), Loc.Show(RandomEvents.Instance.StatusText), warnText);
+                y += 40;
+            }
             GUI.Label(new Rect(x, y, w, 40), Loc.F("Cette semaine : {0} ticket(s) réglé(s), {1} perdu(s). Évaluation du chef lundi matin (note A à F, prime).",
                 state.weekSolved, state.weekExpired), small);
         }

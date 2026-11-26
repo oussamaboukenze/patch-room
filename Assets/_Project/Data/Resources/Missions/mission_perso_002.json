@@ -1,0 +1,221 @@
+{
+  "id": "perso_002",
+  "title": "Ton PC rame : un mineur caché",
+  "reward": 0,
+  "timeLimitMinutes": 0,
+  "signature": "Ton antivirus",
+  "ticket": {
+    "from": "alerte@antivirus-pc.local (ton antivirus)",
+    "priority": "URGENT",
+    "subject": "ALERTE : ton processeur est à 100 % depuis 1 heure",
+    "body": [
+      "ALERTE AUTOMATIQUE DE TON ANTIVIRUS",
+      " Un programme inconnu utilise tout ton processeur. Ta facture d'électricité va exploser.",
+      " Il est arrivé avec le 'mod gratuit' de jeu téléchargé hier soir...",
+      " Trouve-le et supprime-le."
+    ]
+  },
+  "role": [
+    "TON RÔLE : c'est TON propre PC ('pc-perso'), tu es connecté en root.",
+    "TON BUT  : arrêter le mineur, supprimer sa relance et son fichier."
+  ],
+  "machine": {
+    "hostname": "pc-perso",
+    "users": [
+      {
+        "name": "root",
+        "password": "Perso#Root-2210!"
+      },
+      {
+        "name": "moi",
+        "password": "Moi-Vert-Tajine-77!"
+      }
+    ],
+    "files": [
+      {
+        "name": "/home/moi/.cache/gpu-helper",
+        "lines": [
+          "ELF (fichier binaire illisible)",
+          "...stratum+tcp://pool.minexmr.example:4444 ..."
+        ]
+      },
+      {
+        "name": "/home/moi/Téléchargements/mod_gratuit_setup.sh",
+        "lines": [
+          "#!/bin/bash",
+          "cp gpu-helper ~/.cache/ ; (crontab -l; echo '@reboot ~/.cache/gpu-helper') | crontab -"
+        ]
+      }
+    ],
+    "processes": [
+      {
+        "pid": 1,
+        "user": "root",
+        "cpu": 0.1,
+        "command": "/sbin/init",
+        "essential": true
+      },
+      {
+        "pid": 318,
+        "user": "root",
+        "cpu": 0.2,
+        "command": "sshd",
+        "essential": true
+      },
+      {
+        "pid": 422,
+        "user": "root",
+        "cpu": 0.0,
+        "command": "cron",
+        "essential": true
+      },
+      {
+        "pid": 901,
+        "user": "moi",
+        "cpu": 2.1,
+        "command": "patchroom-desktop (ton bureau)",
+        "essential": true
+      },
+      {
+        "pid": 3131,
+        "user": "moi",
+        "cpu": 97.5,
+        "command": "/home/moi/.cache/gpu-helper --pool minexmr",
+        "essential": false,
+        "respawnCron": "gpu-helper",
+        "respawnFile": "/home/moi/.cache/gpu-helper"
+      }
+    ],
+    "cron": [
+      "0 12 * * *  /usr/bin/backup-perso.sh",
+      "@reboot     /home/moi/.cache/gpu-helper"
+    ]
+  },
+  "objectives": [
+    {
+      "id": "proc",
+      "label": "mineur arrêté",
+      "type": "processKilled",
+      "process": "gpu-helper"
+    },
+    {
+      "id": "cron",
+      "label": "relance supprimée",
+      "type": "cronRemoved",
+      "contains": "gpu-helper"
+    },
+    {
+      "id": "file",
+      "label": "mineur supprimé",
+      "type": "fileDeleted",
+      "file": "/home/moi/.cache/gpu-helper"
+    }
+  ],
+  "warnings": [
+    {
+      "when": "processKilled",
+      "value": "patchroom-desktop",
+      "message": [
+        "Oups : c'était ton propre bureau ! (Heureusement, il redémarre.)"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Trouver le programme",
+      "instruction": "Regarde ce qui consomme :  top",
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "ps"
+      },
+      "explanation": [
+        "[OK] gpu-helper (97 %) se connecte à un 'pool' de minage : il fabrique de la cryptomonnaie pour le pirate avec TON électricité."
+      ],
+      "hints": [
+        "Un programme utilise presque tout le processeur.",
+        "top classe les programmes.",
+        "Tape exactement :  top"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "L'arrêter",
+      "instruction": "Arrête-le :  kill 3131",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "proc"
+      },
+      "explanation": [
+        "[OK] Le processeur respire."
+      ],
+      "hints": [
+        "Le PID est dans top.",
+        "C'est 3131.",
+        "Tape exactement :  kill 3131"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Supprimer la relance",
+      "instruction": "Supprime la tâche au démarrage :  crontab -d 2",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "cron"
+      },
+      "explanation": [
+        "[OK] Il ne reviendra pas au prochain redémarrage."
+      ],
+      "hints": [
+        "Regarde avec crontab -l.",
+        "La ligne @reboot est la n°2.",
+        "Tape exactement :  crontab -d 2"
+      ]
+    },
+    {
+      "title": "Supprimer le fichier",
+      "instruction": "Supprime-le :  rm /home/moi/.cache/gpu-helper",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "file"
+      },
+      "explanation": [
+        "[OK] Ton PC est propre. Leçon : pas de 'mod gratuit' venant de sites inconnus !"
+      ],
+      "hints": [
+        "Il est caché dans .cache.",
+        "rm + le chemin complet.",
+        "Tape :  rm /home/moi/.cache/gpu-helper"
+      ]
+    }
+  ],
+  "lesson": [
+    "FICHE : LOGICIELS PIÉGÉS",
+    "",
+    "1. Les 'mods', 'cracks' et logiciels gratuits de sites inconnus cachent souvent des programmes malveillants.",
+    "2. Un mineur vole ton électricité et use ton matériel.",
+    "3. Toujours chercher la relance (cron @reboot) après un kill.",
+    "4. Télécharger seulement depuis les sites officiels."
+  ],
+  "quiz": [
+    {
+      "question": "D'où venait le mineur ?",
+      "choices": [
+        "d'un 'mod gratuit' téléchargé",
+        "de la mise à jour officielle",
+        "du clavier"
+      ],
+      "answer": 0,
+      "explanation": "Les logiciels gratuits de sites inconnus sont un piège classique."
+    },
+    {
+      "question": "Que vole un mineur de cryptomonnaie ?",
+      "choices": [
+        "ton électricité et ton processeur",
+        "tes photos",
+        "ton écran"
+      ],
+      "answer": 0,
+      "explanation": "Il calcule pour le pirate : ta facture monte et ton PC rame."
+    }
+  ]
+}

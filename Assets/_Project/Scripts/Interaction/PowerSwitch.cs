@@ -28,8 +28,29 @@ namespace PatchRoom.Interaction
 
         public override string Prompt => Core.Loc.Raw(IsOn ? "Éteindre " : "Allumer ") + Core.Loc.Raw(label);
 
+        bool wasOnBeforeCut;
+
+        /// <summary>Coupure de courant : tout s'éteint (on se souvient de ce qui était allumé).</summary>
+        public void ForceOff()
+        {
+            wasOnBeforeCut = IsOn;
+            Set(false);
+        }
+
+        /// <summary>Le courant revient : ce qui était allumé se rallume.</summary>
+        public void RestoreAfterCut()
+        {
+            if (wasOnBeforeCut) Set(true);
+            wasOnBeforeCut = false;
+        }
+
         public override void Interact(PlayerInteraction player)
         {
+            if (Core.Outage.PowerCut && !IsOn)
+            {
+                player.ShowMessage("Coupure de courant : rien ne s'allume pour l'instant.", 3f);
+                return;
+            }
             Set(!IsOn);
             Core.Sfx.Play("click", 0.6f);
         }
@@ -58,6 +79,11 @@ namespace PatchRoom.Interaction
             {
                 computer.SetPower(false);
                 player.ShowMessage("PC éteint. Il ne consomme plus d'électricité.");
+            }
+            else if (Core.Outage.PowerCut)
+            {
+                player.ShowMessage("Coupure de courant : le PC ne peut pas s'allumer.", 3f);
+                return;
             }
             else
             {
