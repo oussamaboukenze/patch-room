@@ -1,0 +1,300 @@
+{
+  "id": "004",
+  "title": "Compte fantôme à l'hôtel",
+  "reward": 750,
+  "timeLimitMinutes": 20,
+  "signature": "Nadia",
+  "ticket": {
+    "from": "nadia@hotel-atlas-marrakech.ma (gérante)",
+    "priority": "HAUTE",
+    "subject": "Un compte inconnu sur notre serveur",
+    "body": [
+      "\"Bonjour, en vérifiant notre système de réservation, j'ai vu un compte 'support2'.",
+      " Personne chez nous ne l'a créé ! Le prestataire informatique dit que ce n'est pas lui.",
+      " Pouvez-vous vérifier le serveur srv-hotel ?\""
+    ]
+  },
+  "role": [
+    "TON RÔLE : tu es connecté (root) au serveur srv-hotel de l'hôtel.",
+    "TON BUT  : comprendre qui a créé ce compte, supprimer l'accès du pirate et fermer la porte qu'il a utilisée."
+  ],
+  "machine": {
+    "hostname": "srv-hotel",
+    "users": [
+      {
+        "name": "root",
+        "password": "Ht@55kLp!wQz9"
+      },
+      {
+        "name": "nadia",
+        "password": "Riad-Jardin-31!"
+      },
+      {
+        "name": "admin",
+        "password": "admin123"
+      },
+      {
+        "name": "support2",
+        "password": "P4ss!backdoor"
+      }
+    ],
+    "files": [
+      {
+        "name": "/etc/passwd",
+        "lines": [
+          "# compte:x:UID:GID:description:dossier:shell     (UID 0 = pouvoirs de root !)",
+          "root:x:0:0:root:/root:/bin/bash",
+          "nadia:x:1000:1000:Nadia (gerante):/home/nadia:/bin/bash",
+          "admin:x:1001:1001:compte du prestataire:/home/admin:/bin/bash",
+          "www-data:x:33:33:site web:/var/www:/usr/sbin/nologin",
+          "support2:x:0:0::/home/support2:/bin/bash"
+        ]
+      },
+      {
+        "name": "auth.log",
+        "lines": [
+          "Nov 25 03:05:12 srv-hotel sshd[3301]: Failed password for admin from 103.75.190.11 port 40112 ssh2",
+          "Nov 25 03:05:15 srv-hotel sshd[3305]: Failed password for admin from 103.75.190.11 port 40118 ssh2",
+          "Nov 25 03:05:19 srv-hotel sshd[3309]: Accepted password for admin from 103.75.190.11 port 40125 ssh2",
+          "Nov 25 03:06:40 srv-hotel sudo: admin : COMMAND=/usr/sbin/useradd -o -u 0 support2",
+          "Nov 25 03:06:41 srv-hotel useradd[3350]: new user: name=support2, UID=0, GID=0",
+          "Nov 25 03:09:02 srv-hotel sshd[3390]: Accepted password for support2 from 103.75.190.11 port 40201 ssh2",
+          "Nov 25 09:01:10 srv-hotel sshd[4012]: Accepted password for nadia from 196.65.40.2 port 51233 ssh2"
+        ]
+      },
+      {
+        "name": "reservations.db",
+        "lines": [
+          "(base des réservations : noms, dates, numéros de carte masqués)"
+        ]
+      }
+    ],
+    "permissions": [
+      {
+        "file": "/etc/passwd",
+        "mode": "644",
+        "owner": "root"
+      },
+      {
+        "file": "reservations.db",
+        "mode": "600",
+        "owner": "www-data"
+      }
+    ],
+    "logins": [
+      "nadia        196.65.40.2        Wed Nov 25 09:01   encore connectée",
+      "support2     103.75.190.11      Wed Nov 25 03:09 - 03:41",
+      "admin        103.75.190.11      Wed Nov 25 03:05 - 03:07",
+      "nadia        196.65.40.2        Tue Nov 24 18:22 - 19:05",
+      "admin        41.140.12.8        Mon Nov 10 14:00 - 14:30   (visite normale du prestataire)"
+    ],
+    "processes": [
+      {
+        "pid": 1,
+        "user": "root",
+        "cpu": 0.1,
+        "command": "/sbin/init",
+        "essential": true
+      },
+      {
+        "pid": 520,
+        "user": "root",
+        "cpu": 0.2,
+        "command": "sshd",
+        "essential": true
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "backdoor",
+      "label": "compte support2 supprimé",
+      "type": "userDeleted",
+      "user": "support2"
+    },
+    {
+      "id": "admin",
+      "label": "mot de passe 'admin' changé",
+      "type": "passwordChanged",
+      "user": "admin"
+    },
+    {
+      "id": "ip",
+      "label": "IP du pirate bloquée",
+      "type": "ipBlocked",
+      "ip": "103.75.190.11"
+    }
+  ],
+  "warnings": [
+    {
+      "when": "userDeleted",
+      "value": "nadia",
+      "message": [
+        "Oups ! Tu as supprimé le compte de NADIA, la gérante. Elle ne peut plus travailler...",
+        "Vérifie toujours avant de supprimer un compte."
+      ]
+    },
+    {
+      "when": "userDeleted",
+      "value": "admin",
+      "message": [
+        "Tu as supprimé le compte du prestataire. Ça coupe aussi l'accès du pirate,",
+        "mais le prestataire en a besoin : en vrai, on change plutôt son mot de passe (passwd admin)."
+      ]
+    },
+    {
+      "when": "ipBlocked",
+      "value": "196.65.40.2",
+      "message": [
+        "Attention : 196.65.40.2, c'est NADIA (connexion normale à 9h). Débloque-la :  ufw allow 196.65.40.2"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Qui s'est connecté ?",
+      "instruction": "Affiche l'historique des connexions :  last",
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "last"
+      },
+      "explanation": [
+        "[OK] Deux connexions bizarres en pleine nuit depuis 103.75.190.11 :",
+        "     d'abord 'admin' à 03:05, puis 'support2' à 03:09. Nadia, elle, se connecte depuis 196.65.40.2."
+      ],
+      "hints": [
+        "Linux garde l'historique des connexions.",
+        "La commande a 4 lettres : le contraire de 'first'.",
+        "Tape exactement :  last"
+      ]
+    },
+    {
+      "title": "Lire le journal",
+      "instruction": "Cherche comment support2 a été créé :  grep support2 auth.log",
+      "doneWhen": {
+        "type": "grepFound",
+        "file": "auth.log",
+        "mustContain": [
+          "useradd"
+        ]
+      },
+      "explanation": [
+        "[OK] Le pirate a deviné le mot de passe de 'admin' (admin123 !), puis a créé support2",
+        "     avec UID=0. Il s'est ensuite reconnecté avec ce nouveau compte : c'est une BACKDOOR."
+      ],
+      "hints": [
+        "auth.log contient les connexions ET les créations de comptes.",
+        "Cherche le nom du compte suspect dans auth.log.",
+        "Tape exactement :  grep support2 auth.log"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Voir les comptes",
+      "instruction": "Lis la liste des comptes :  cat /etc/passwd",
+      "doneWhen": {
+        "type": "fileRead",
+        "file": "/etc/passwd"
+      },
+      "explanation": [
+        "[OK] Regarde le 3e champ (UID) : root a 0... et support2 aussi !",
+        "     UID 0 = tous les pouvoirs de root. Le pirate s'est fabriqué un deuxième root."
+      ],
+      "hints": [
+        "Sous Linux, la liste des comptes est dans le fichier /etc/passwd.",
+        "Utilise cat pour l'afficher.",
+        "Tape exactement :  cat /etc/passwd"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Supprimer la backdoor",
+      "instruction": "Supprime le compte du pirate :  userdel support2",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "backdoor"
+      },
+      "explanation": [
+        "[OK] Le compte fantôme est supprimé."
+      ],
+      "hints": [
+        "La commande pour supprimer un compte : userdel.",
+        "Le compte à supprimer est support2 (PAS nadia, PAS admin).",
+        "Tape exactement :  userdel support2"
+      ]
+    },
+    {
+      "title": "Changer le mot de passe",
+      "instruction": "Le mot de passe 'admin123' est connu du pirate :  passwd admin",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "admin"
+      },
+      "explanation": [
+        "[OK] Le pirate ne peut plus utiliser le compte admin."
+      ],
+      "hints": [
+        "Le pirate est entré par le compte admin.",
+        "Change son mot de passe avec passwd.",
+        "Tape  passwd admin  puis un mot de passe fort, ex : Palmier-Rose-64!"
+      ]
+    },
+    {
+      "title": "Bloquer le pirate",
+      "instruction": "Bloque l'adresse du pirate :  ufw deny 103.75.190.11",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "ip"
+      },
+      "explanation": [
+        "[OK] L'IP du pirate est bloquée."
+      ],
+      "hints": [
+        "Le pare-feu s'appelle ufw.",
+        "L'IP des connexions de 3h du matin est 103.75.190.11.",
+        "Tape exactement :  ufw deny 103.75.190.11"
+      ]
+    }
+  ],
+  "lesson": [
+    "FICHE DE COURS : COMPTE BACKDOOR",
+    "",
+    "1. LAST montre qui s'est connecté, quand et d'où. Une connexion à 3h du matin = à vérifier.",
+    "2. Les pirates créent souvent un compte caché pour revenir : c'est une BACKDOOR (porte dérobée).",
+    "3. Dans /etc/passwd, le 3e champ est l'UID. UID 0 = root. Seul root doit avoir 0.",
+    "4. Nettoyer : supprimer le compte pirate, changer le mot de passe volé, bloquer l'IP.",
+    "5. La cause : 'admin123'. Un compte de prestataire doit avoir un mot de passe fort + la MFA."
+  ],
+  "quiz": [
+    {
+      "question": "Dans /etc/passwd, un compte avec UID 0 :",
+      "choices": [
+        "est un invité sans droits",
+        "a les mêmes pouvoirs que root",
+        "est désactivé"
+      ],
+      "answer": 1,
+      "explanation": "Seul root doit avoir l'UID 0. Un 2e compte UID 0 = backdoor."
+    },
+    {
+      "question": "Quelle commande montre qui s'est connecté, quand et d'où ?",
+      "choices": [
+        "last",
+        "ls",
+        "top"
+      ],
+      "answer": 0,
+      "explanation": "last lit l'historique des connexions."
+    },
+    {
+      "question": "Le prestataire a besoin de son compte 'admin'. Que faire après l'attaque ?",
+      "choices": [
+        "supprimer le compte admin",
+        "changer son mot de passe et activer la MFA",
+        "ne rien faire"
+      ],
+      "answer": 1,
+      "explanation": "On garde le compte utile, mais on coupe l'accès du pirate."
+    }
+  ]
+}

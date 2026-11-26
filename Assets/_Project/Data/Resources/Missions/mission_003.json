@@ -1,0 +1,326 @@
+{
+  "id": "003",
+  "title": "Base de données exposée",
+  "reward": 650,
+  "timeLimitMinutes": 15,
+  "signature": "Youssef",
+  "ticket": {
+    "from": "youssef@atlas-voyages.ma (directeur)",
+    "priority": "CRITIQUE",
+    "subject": "Un pirate menace de publier nos clients !",
+    "body": [
+      "\"Bonjour, ce matin on a reçu un email anonyme : 'J'ai accès à votre base de données.",
+      " Payez 2 bitcoins ou je publie les passeports de vos clients.'",
+      " On ne sait pas si c'est vrai. Notre serveur s'appelle srv-voyage. Aidez-nous vite !\""
+    ]
+  },
+  "role": [
+    "TON RÔLE : tu es connecté (root) au serveur srv-voyage de l'agence Atlas Voyages.",
+    "TON BUT  : trouver par où la base de données est exposée, et fermer TOUTES les portes."
+  ],
+  "machine": {
+    "hostname": "srv-voyage",
+    "users": [
+      {
+        "name": "root",
+        "password": "Vg#71mPq!sXe4"
+      },
+      {
+        "name": "youssef",
+        "password": "Atlas-Voy-77!"
+      },
+      {
+        "name": "app",
+        "password": "voyage123"
+      }
+    ],
+    "files": [
+      {
+        "name": ".env",
+        "lines": [
+          "# configuration du site",
+          "DB_HOST=0.0.0.0",
+          "DB_USER=app",
+          "DB_PASSWORD=voyage123",
+          "DB_NAME=clients_passeports"
+        ]
+      },
+      {
+        "name": "mysql.log",
+        "lines": [
+          "25/Nov 01:10:02 Access denied for user 'root'@'91.240.118.5'",
+          "25/Nov 01:10:03 Access denied for user 'root'@'91.240.118.5'",
+          "25/Nov 01:10:05 Access denied for user 'admin'@'91.240.118.5'",
+          "25/Nov 01:10:06 Access denied for user 'app'@'91.240.118.5'",
+          "25/Nov 01:10:09 Connect OK : user 'app'@'91.240.118.5'",
+          "25/Nov 01:11:40 user 'app'@'91.240.118.5' : SELECT * FROM passeports",
+          "25/Nov 09:00:01 Connect OK : user 'app'@'127.0.0.1' (le site web)"
+        ]
+      },
+      {
+        "name": "index.php",
+        "lines": [
+          "<?php require '.env'; // le site lit sa configuration ici"
+        ]
+      }
+    ],
+    "permissions": [
+      {
+        "file": ".env",
+        "mode": "644",
+        "owner": "www-data"
+      },
+      {
+        "file": "mysql.log",
+        "mode": "640",
+        "owner": "mysql"
+      }
+    ],
+    "ports": [
+      {
+        "port": 22,
+        "service": "ssh",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 80,
+        "service": "nginx (site web)",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 443,
+        "service": "nginx (https)",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 3306,
+        "service": "mysql (base)",
+        "address": "0.0.0.0"
+      }
+    ],
+    "processes": [
+      {
+        "pid": 1,
+        "user": "root",
+        "cpu": 0.1,
+        "command": "/sbin/init",
+        "essential": true
+      },
+      {
+        "pid": 640,
+        "user": "www-data",
+        "cpu": 1.0,
+        "command": "nginx: worker process",
+        "essential": true
+      },
+      {
+        "pid": 702,
+        "user": "mysql",
+        "cpu": 3.2,
+        "command": "mysqld --bind-address=0.0.0.0",
+        "essential": true
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "port",
+      "label": "port 3306 fermé",
+      "type": "portBlocked",
+      "port": 3306
+    },
+    {
+      "id": "env",
+      "label": ".env protégé (600)",
+      "type": "fileMode",
+      "file": ".env",
+      "mode": "600"
+    },
+    {
+      "id": "pwd",
+      "label": "mot de passe 'app' changé",
+      "type": "passwordChanged",
+      "user": "app"
+    }
+  ],
+  "warnings": [
+    {
+      "when": "portBlocked",
+      "value": "80",
+      "message": [
+        "ATTENTION : le port 80, c'est le SITE WEB ! Les clients ne peuvent plus réserver. Rouvre-le :  ufw allow 80"
+      ]
+    },
+    {
+      "when": "portBlocked",
+      "value": "443",
+      "message": [
+        "ATTENTION : le port 443, c'est le site en HTTPS (sécurisé). Rouvre-le :  ufw allow 443"
+      ]
+    },
+    {
+      "when": "portBlocked",
+      "value": "22",
+      "message": [
+        "ATTENTION : le port 22, c'est SSH, ta propre connexion ! En vrai tu te serais enfermé dehors. Rouvre-le :  ufw allow 22"
+      ]
+    },
+    {
+      "when": "ipBlocked",
+      "value": "91.240.118.5",
+      "message": [
+        "Bien vu pour l'IP du pirate ! Mais il peut en changer en 2 minutes.",
+        "La vraie protection : fermer le port 3306 à tout Internet."
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Voir les portes ouvertes",
+      "instruction": "Affiche les ports ouverts du serveur :  netstat",
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "netstat"
+      },
+      "explanation": [
+        "[OK] Le port 3306 (MySQL, la base avec les passeports) est ouvert à TOUT Internet (0.0.0.0) !",
+        "     Une base de données doit seulement parler au site web, sur le même serveur (127.0.0.1)."
+      ],
+      "hints": [
+        "Chaque service écoute sur un PORT, une porte numérotée.",
+        "La commande netstat liste ces portes.",
+        "Tape exactement :  netstat"
+      ]
+    },
+    {
+      "title": "Vérifier l'attaque",
+      "instruction": "Regarde le journal de la base :  grep 91.240 mysql.log",
+      "doneWhen": {
+        "type": "grepFound",
+        "file": "mysql.log",
+        "mustContain": [
+          "Connect OK",
+          "91.240"
+        ]
+      },
+      "explanation": [
+        "[OK] C'est vrai : 91.240.118.5 a essayé plusieurs comptes, puis s'est connecté avec 'app'",
+        "     et a lu la table des passeports. Le mot de passe 'voyage123' était trop faible... ou volé."
+      ],
+      "hints": [
+        "mysql.log garde les connexions à la base.",
+        "Cherche les lignes de l'IP qui commence par 91.240.",
+        "Tape exactement :  grep 91.240 mysql.log"
+      ]
+    },
+    {
+      "title": "Fermer la porte",
+      "instruction": "Ferme le port de la base à Internet :  ufw deny 3306",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "port"
+      },
+      "explanation": [
+        "[OK] Le port 3306 est fermé pour Internet. Le site, lui, continue d'y accéder en local."
+      ],
+      "hints": [
+        "Le pare-feu ufw peut bloquer un PORT, pas seulement une IP.",
+        "Le port de MySQL est 3306.",
+        "Tape exactement :  ufw deny 3306"
+      ]
+    },
+    {
+      "title": "Regarder les droits",
+      "instruction": "Affiche les fichiers avec leurs droits :  ls -l",
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "ls"
+      },
+      "explanation": [
+        "[OK] .env est en -rw-r--r-- (644) : TOUT LE MONDE sur le serveur peut le lire.",
+        "     Or il contient le mot de passe de la base en clair ! (tape  cat .env  pour vérifier)"
+      ],
+      "hints": [
+        "La commande ls affiche les fichiers ; une option ajoute les détails.",
+        "L'option est -l (comme 'long').",
+        "Tape exactement :  ls -l"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Protéger .env",
+      "instruction": "Rends .env lisible seulement par son propriétaire :  chmod 600 .env",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "env"
+      },
+      "explanation": [
+        "[OK] .env est maintenant en -rw------- (600) : seul le site peut le lire."
+      ],
+      "hints": [
+        "chmod change les droits d'un fichier.",
+        "600 = seul le propriétaire peut lire et écrire.",
+        "Tape exactement :  chmod 600 .env"
+      ]
+    },
+    {
+      "title": "Changer le mot de passe fuité",
+      "instruction": "Le pirate connaît le mot de passe de 'app' : change-le avec  passwd app",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "pwd"
+      },
+      "explanation": [
+        "[OK] Le mot de passe volé ne marche plus. (Il faudra aussi le mettre à jour dans .env.)"
+      ],
+      "hints": [
+        "Un mot de passe volé doit TOUJOURS être changé.",
+        "Le compte s'appelle app.",
+        "Tape  passwd app  puis invente un mot de passe fort, ex : Sable-Dune-58!"
+      ]
+    }
+  ],
+  "lesson": [
+    "FICHE DE COURS : SERVICE EXPOSÉ ET FUITE DE SECRET",
+    "",
+    "1. NETSTAT montre les portes ouvertes. Une base de données (3306) ne doit JAMAIS être ouverte à Internet.",
+    "2. Bloquer l'IP du pirate ne suffit pas : il en change. On ferme la PORTE (ufw deny 3306).",
+    "3. Les secrets (.env, mots de passe) doivent être en 600 : lisibles par leur propriétaire seulement.",
+    "4. Un mot de passe qui a fuité = on le change immédiatement, partout.",
+    "",
+    "Et le chantage ? On ne paie jamais : rien ne garantit que le pirate efface les données.",
+    "L'agence doit aussi prévenir ses clients et l'autorité de protection des données (au Maroc : la CNDP)."
+  ],
+  "quiz": [
+    {
+      "question": "Le port 3306 (MySQL) doit être ouvert :",
+      "choices": [
+        "à tout Internet (0.0.0.0)",
+        "seulement au serveur lui-même (127.0.0.1)",
+        "uniquement la nuit"
+      ],
+      "answer": 1,
+      "explanation": "Une base de données ne parle qu'au site web, jamais directement à Internet."
+    },
+    {
+      "question": "Que veut dire chmod 600 sur .env ?",
+      "choices": [
+        "tout le monde peut le lire",
+        "seul le propriétaire peut lire et écrire",
+        "le fichier est supprimé dans 600 s"
+      ],
+      "answer": 1,
+      "explanation": "6 = lire + écrire pour le propriétaire, 0 = rien pour les autres."
+    },
+    {
+      "question": "Le pirate demande 2 bitcoins pour ne pas publier les données. On :",
+      "choices": [
+        "paie vite",
+        "ne paie pas, on corrige et on prévient les clients et l'autorité",
+        "efface le serveur"
+      ],
+      "answer": 1,
+      "explanation": "Payer ne garantit rien. Au Maroc, la fuite se déclare à la CNDP."
+    }
+  ]
+}
