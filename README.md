@@ -197,3 +197,12 @@ Assets/ThirdParty/ assets externes (ne jamais modifier)
 - Build automatique (optionnel) : ajouter dans GitHub > Settings > Secrets and variables > Actions les secrets
   `UNITY_LICENSE` (contenu du fichier .ulf), `UNITY_EMAIL` et `UNITY_PASSWORD`.
   Ensuite : onglet Actions > Build Windows > Run workflow, et télécharger "PatchRoom-Windows".
+
+
+## Carrière et imprévus (v0.4)
+- Appli PC **Academy** : 3 certifications (SOC-1, IR-2, PT-3). On achète la formation, on révise la fiche, puis examen de 5 questions
+  (4 justes pour réussir, un essai par jour). Bonus : paiement des missions +10/15/20 %, réputation par mission, +1 client par jour.
+- **Imprévus** (à partir du jour 3, 40 % des jours, entre 9:00 et 17:00) :
+  - coupure de courant : tout s'éteint, le PC ne démarre plus, les heures limites sont repoussées ;
+  - panne d'internet : le Terminal est coupé et les emails attendent ; partage de connexion du téléphone pour 20 DH ;
+  - attaque contre TON PC : ticket urgent non payé (2 h pour le régler), sinon un virement frauduleux part de ton compte.

@@ -1,0 +1,231 @@
+{
+  "id": "perso_001",
+  "title": "Quelqu'un attaque TON PC",
+  "reward": 0,
+  "timeLimitMinutes": 0,
+  "signature": "Ton antivirus",
+  "ticket": {
+    "from": "alerte@antivirus-pc.local (ton antivirus)",
+    "priority": "URGENT",
+    "subject": "ALERTE : des milliers de connexions sur ton PC !",
+    "body": [
+      "ALERTE AUTOMATIQUE DE TON ANTIVIRUS",
+      " Ton PC reçoit des milliers de tentatives de connexion SSH depuis Internet.",
+      " Une connexion a peut-être réussi. Ton compte bancaire et tes clients sont sur ce PC !",
+      " Règle ça vite, sinon le pirate pourrait vider ton compte."
+    ]
+  },
+  "role": [
+    "TON RÔLE : c'est TON propre PC ('pc-perso'), tu es connecté en root.",
+    "TON BUT  : bloquer le pirate, changer ton mot de passe et fermer SSH (tu n'en as pas besoin depuis Internet)."
+  ],
+  "machine": {
+    "hostname": "pc-perso",
+    "users": [
+      {
+        "name": "root",
+        "password": "Perso#Root-2210!"
+      },
+      {
+        "name": "moi",
+        "password": "moi2025"
+      }
+    ],
+    "files": [
+      {
+        "name": "auth.log",
+        "lines": [
+          "26/Nov 07:58:12 sshd: Accepted password for moi from 192.168.1.10 (ton téléphone, normal)",
+          "26/Nov 14:02:01 sshd: Failed password for moi from 45.95.147.236",
+          "26/Nov 14:02:02 sshd: Failed password for moi from 45.95.147.236",
+          "26/Nov 14:02:03 sshd: Failed password for moi from 45.95.147.236",
+          "... (3 214 essais en 20 minutes)",
+          "26/Nov 14:21:44 sshd: Accepted password for moi from 45.95.147.236"
+        ]
+      }
+    ],
+    "processes": [
+      {
+        "pid": 1,
+        "user": "root",
+        "cpu": 0.1,
+        "command": "/sbin/init",
+        "essential": true
+      },
+      {
+        "pid": 318,
+        "user": "root",
+        "cpu": 0.2,
+        "command": "sshd",
+        "essential": true
+      },
+      {
+        "pid": 422,
+        "user": "root",
+        "cpu": 0.0,
+        "command": "cron",
+        "essential": true
+      },
+      {
+        "pid": 901,
+        "user": "moi",
+        "cpu": 2.1,
+        "command": "patchroom-desktop (ton bureau)",
+        "essential": true
+      }
+    ],
+    "ports": [
+      {
+        "port": 22,
+        "service": "ssh",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 631,
+        "service": "cups (imprimante, local)",
+        "address": "127.0.0.1"
+      }
+    ],
+    "logins": [
+      "moi   45.95.147.236     26/Nov 14:21   (INCONNU)",
+      "moi   192.168.1.10      26/Nov 07:58   (ton téléphone)"
+    ]
+  },
+  "objectives": [
+    {
+      "id": "ip",
+      "label": "IP du pirate bloquée",
+      "type": "ipBlocked",
+      "ip": "45.95.147.236"
+    },
+    {
+      "id": "pwd",
+      "label": "ton mot de passe changé",
+      "type": "passwordChanged",
+      "user": "moi"
+    },
+    {
+      "id": "ssh",
+      "label": "SSH fermé depuis Internet (port 22)",
+      "type": "portBlocked",
+      "port": 22
+    }
+  ],
+  "warnings": [
+    {
+      "when": "processKilled",
+      "value": "patchroom-desktop",
+      "message": [
+        "Oups : c'était ton propre bureau ! (Heureusement, il redémarre.)"
+      ]
+    },
+    {
+      "when": "ipBlocked",
+      "value": "192.168.1.10",
+      "message": [
+        "Attention : 192.168.1.10, c'est ton téléphone (réseau de la maison). Débloque-le :  ufw allow 192.168.1.10"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Voir l'attaque",
+      "instruction": "Regarde les connexions :  grep Accepted auth.log",
+      "doneWhen": {
+        "type": "grepFound",
+        "file": "auth.log",
+        "mustContain": [
+          "Accepted",
+          "45.95.147.236"
+        ]
+      },
+      "explanation": [
+        "[OK] Après 3 214 essais, le pirate a trouvé ton mot de passe 'moi2025' et s'est connecté !"
+      ],
+      "hints": [
+        "Le journal des connexions est auth.log.",
+        "Cherche les connexions réussies (Accepted).",
+        "Tape exactement :  grep Accepted auth.log"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Bloquer le pirate",
+      "instruction": "Bloque son adresse :  ufw deny 45.95.147.236",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "ip"
+      },
+      "explanation": [
+        "[OK] Le pirate est coupé."
+      ],
+      "hints": [
+        "L'IP inconnue est dans auth.log.",
+        "C'est 45.95.147.236.",
+        "Tape exactement :  ufw deny 45.95.147.236"
+      ]
+    },
+    {
+      "title": "Changer ton mot de passe",
+      "instruction": "Ton mot de passe est connu :  passwd moi",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "pwd"
+      },
+      "explanation": [
+        "[OK] Nouveau mot de passe fort."
+      ],
+      "hints": [
+        "Ton compte s'appelle 'moi'.",
+        "passwd change un mot de passe.",
+        "Tape :  passwd moi"
+      ]
+    },
+    {
+      "title": "Fermer SSH",
+      "instruction": "Tu n'as pas besoin de SSH depuis Internet :  ufw deny 22",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "ssh"
+      },
+      "explanation": [
+        "[OK] Plus personne ne peut essayer ton mot de passe depuis Internet. Ton PC est protégé."
+      ],
+      "hints": [
+        "SSH utilise le port 22.",
+        "ufw peut bloquer un port.",
+        "Tape exactement :  ufw deny 22"
+      ]
+    }
+  ],
+  "lesson": [
+    "FICHE : PROTÉGER SON PROPRE PC",
+    "",
+    "1. Un PC exposé sur Internet est attaqué en quelques minutes, même chez soi.",
+    "2. N'ouvre que les services dont tu as besoin (SSH fermé si tu ne t'en sers pas à distance).",
+    "3. Mots de passe longs et uniques + 2FA. 'moi2025' tombe en quelques minutes.",
+    "4. Les pros de la sécurité sont des cibles : leurs PC donnent accès à leurs clients."
+  ],
+  "quiz": [
+    {
+      "question": "Pourquoi fermer le port 22 ici ?",
+      "choices": [
+        "tu n'utilises pas SSH depuis Internet",
+        "il ralentit le PC",
+        "il sert à l'imprimante"
+      ],
+      "answer": 0,
+      "explanation": "Un service inutile ouvert = une porte en plus pour les pirates."
+    },
+    {
+      "question": "Pourquoi un pirate vise-t-il le PC d'un analyste sécurité ?",
+      "choices": [
+        "il donne accès à ses clients",
+        "pour jouer",
+        "par hasard seulement"
+      ],
+      "answer": 0,
+      "explanation": "Ton PC contient des accès et des informations sur tous tes clients."
+    }
+  ]
+}

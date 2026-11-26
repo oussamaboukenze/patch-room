@@ -1,4 +1,4 @@
-// Fichier généré : traductions de l'interface (français = clé).
+// Fichier généré par Tools/loc/gen_loctable.py : ne pas modifier à la main (modifier Tools/loc/tr.py).
 using System.Collections.Generic;
 
 namespace PatchRoom.Core
@@ -1953,6 +1953,238 @@ namespace PatchRoom.Core
                 "Go out through your front door: the supermarket is right across the street.",
                 "Sal por la puerta de tu casa: el supermercado está justo enfrente, al otro lado de la calle.",
                 "اخرج من باب منزلك: السوبرماركت مقابل بيتك، في الجهة الأخرى من الشارع.");
+            Add("SOC-1 : Analyste SOC",
+                "SOC-1: SOC Analyst",
+                "SOC-1: Analista SOC",
+                "SOC-1: محلل مركز العمليات الأمنية");
+            Add("IR-2 : Réponse aux incidents",
+                "IR-2: Incident Response",
+                "IR-2: Respuesta a incidentes",
+                "IR-2: الاستجابة للحوادث");
+            Add("PT-3 : Test d'intrusion",
+                "PT-3: Penetration Testing",
+                "PT-3: Pruebas de intrusión",
+                "PT-3: اختبار الاختراق");
+            Add("Academy - formations et certifications",
+                "Academy - courses and certifications",
+                "Academy - cursos y certificaciones",
+                "الأكاديمية - تكوينات وشهادات");
+            Add("Certifications",
+                "Certifications",
+                "Certificaciones",
+                "الشهادات");
+            Add("Chaque certification augmente le paiement de tes missions et attire plus de clients. Achète la formation, révise, puis passe l'examen (4 bonnes réponses sur 5, un essai par jour).",
+                "Each certification raises your mission pay and brings more clients. Buy the course, study, then take the exam (4 right answers out of 5, one try per day).",
+                "Cada certificación aumenta el pago de tus misiones y atrae más clientes. Compra el curso, repasa y haz el examen (4 respuestas correctas de 5, un intento al día).",
+                "كل شهادة ترفع أجر مهامك وتجلب زبائن أكثر. اشتر التكوين، راجع، ثم اجتز الامتحان (4 أجوبة صحيحة من 5، محاولة واحدة في اليوم).");
+            Add("Paiement des missions +{0} %",
+                "Mission pay +{0} %",
+                "Pago de misiones +{0} %",
+                "أجر المهام +{0} %");
+            Add("Réputation +{0} par mission",
+                "Reputation +{0} per mission",
+                "Reputación +{0} por misión",
+                "السمعة +{0} لكل مهمة");
+            Add("+1 client par jour",
+                "+1 client per day",
+                "+1 cliente al día",
+                "+1 زبون في اليوم");
+            Add("OBTENUE",
+                "EARNED",
+                "OBTENIDA",
+                "تم الحصول عليها");
+            Add("Il faut {0} de réputation (tu as {1})",
+                "Requires {0} reputation (you have {1})",
+                "Hace falta {0} de reputación (tienes {1})",
+                "يلزم {0} من السمعة (لديك {1})");
+            Add("Formation achetée : révise puis passe l'examen",
+                "Course bought: study, then take the exam",
+                "Curso comprado: repasa y haz el examen",
+                "تم شراء التكوين: راجع ثم اجتز الامتحان");
+            Add("Formation + examen : {0} DH",
+                "Course + exam: {0} DH",
+                "Curso + examen: {0} DH",
+                "التكوين + الامتحان: {0} DH");
+            Add("Relire la fiche",
+                "Read the notes again",
+                "Releer la ficha",
+                "إعادة قراءة الملخص");
+            Add("Acheter ({0} DH)",
+                "Buy ({0} DH)",
+                "Comprar ({0} DH)",
+                "اشتر ({0} DH)");
+            Add("Réviser",
+                "Study",
+                "Repasar",
+                "مراجعة");
+            Add("Examen : demain",
+                "Exam: tomorrow",
+                "Examen: mañana",
+                "الامتحان: غدا");
+            Add("Passer l'examen",
+                "Take the exam",
+                "Hacer el examen",
+                "اجتز الامتحان");
+            Add("Solde insuffisant : il te faut {0} DH.",
+                "Not enough money: you need {0} DH.",
+                "Saldo insuficiente: necesitas {0} DH.",
+                "الرصيد غير كاف: تحتاج إلى {0} DH.");
+            Add("Formation {0} achetée ! Lis la fiche, puis passe l'examen.",
+                "{0} course bought! Read the notes, then take the exam.",
+                "¡Curso {0} comprado! Lee la ficha y haz el examen.",
+                "تم شراء تكوين {0}! اقرأ الملخص ثم اجتز الامتحان.");
+            Add("Fiche de révision : {0}",
+                "Study notes: {0}",
+                "Ficha de repaso: {0}",
+                "ملخص المراجعة: {0}");
+            Add("Astuce : les missions déjà faites (et leurs fiches de cours) sont la meilleure révision.",
+                "Tip: missions you've already done (and their lesson notes) are the best revision.",
+                "Consejo: las misiones ya hechas (y sus fichas) son el mejor repaso.",
+                "نصيحة: المهام التي أنجزتها (وملخصاتها) هي أفضل مراجعة.");
+            Add("Examen {0} - question {1} / {2}",
+                "{0} exam - question {1} / {2}",
+                "Examen {0} - pregunta {1} / {2}",
+                "امتحان {0} - السؤال {1} / {2}");
+            Add("Juste !",
+                "Correct!",
+                "¡Correcto!",
+                "صحيح!");
+            Add("Faux.",
+                "Wrong.",
+                "Incorrecto.",
+                "خطأ.");
+            Add("Question suivante",
+                "Next question",
+                "Siguiente pregunta",
+                "السؤال التالي");
+            Add("Voir le résultat",
+                "See the result",
+                "Ver el resultado",
+                "عرض النتيجة");
+            Add("Félicitations : certification {0} obtenue !",
+                "Congratulations: {0} certification earned!",
+                "Enhorabuena: ¡certificación {0} obtenida!",
+                "تهانينا: حصلت على شهادة {0}!");
+            Add("Bonjour,\n\nTu as réussi l'examen {0} avec {1}/{2}.\n\nTes nouveaux avantages :\n- paiement des missions +{3} %\n- un client de plus chaque jour\n- réputation +5\n\nAffiche ton diplôme avec fierté !\n\nPatch Room Academy",
+                "Hello,\n\nYou passed the {0} exam with {1}/{2}.\n\nYour new perks:\n- mission pay +{3} %\n- one more client every day\n- reputation +5\n\nShow off your diploma!\n\nPatch Room Academy",
+                "Hola:\n\nHas aprobado el examen {0} con {1}/{2}.\n\nTus nuevas ventajas:\n- pago de misiones +{3} %\n- un cliente más cada día\n- reputación +5\n\n¡Luce tu diploma con orgullo!\n\nPatch Room Academy",
+                "مرحبا،\n\nلقد نجحت في امتحان {0} بنتيجة {1}/{2}.\n\nامتيازاتك الجديدة:\n- أجر المهام +{3} %\n- زبون إضافي كل يوم\n- السمعة +5\n\nافتخر بشهادتك!\n\nأكاديمية Patch Room");
+            Add("Bravo ! Certification {0} obtenue ({1}/{2}).",
+                "Well done! {0} certification earned ({1}/{2}).",
+                "¡Bravo! Certificación {0} obtenida ({1}/{2}).",
+                "برافو! حصلت على شهادة {0} ({1}/{2}).");
+            Add("RÉUSSI !",
+                "PASSED!",
+                "¡APROBADO!",
+                "نجحت!");
+            Add("Pas encore...",
+                "Not yet...",
+                "Todavía no...",
+                "ليس بعد...");
+            Add("Score : {0} / {1} (il faut {2})",
+                "Score: {0} / {1} (you need {2})",
+                "Puntuación: {0} / {1} (hace falta {2})",
+                "النتيجة: {0} / {1} (يلزم {2})");
+            Add("Tu es certifié {0}. Tes missions paient {1} % de plus, et plus de clients vont t'écrire. Un email de l'Academy t'attend.",
+                "You are {0} certified. Your missions pay {1} % more, and more clients will write to you. An email from the Academy is waiting.",
+                "Ya tienes la certificación {0}. Tus misiones pagan un {1} % más y te escribirán más clientes. Te espera un correo de la Academy.",
+                "أنت الآن حاصل على شهادة {0}. مهامك تدفع {1} % أكثر، وسيراسلك زبائن أكثر. رسالة من الأكاديمية تنتظرك.");
+            Add("Relis la fiche de révision et réessaie demain. Tu ne repaies pas la formation.",
+                "Read the study notes again and retry tomorrow. You don't pay for the course again.",
+                "Relee la ficha y vuelve a intentarlo mañana. No pagas el curso otra vez.",
+                "أعد قراءة الملخص وحاول غدا. لن تدفع ثمن التكوين مرة أخرى.");
+            Add("Pas de connexion internet",
+                "No internet connection",
+                "Sin conexión a internet",
+                "لا يوجد اتصال بالإنترنت");
+            Add("Le Terminal ne peut pas joindre les serveurs des clients. Les nouveaux emails arriveront quand la connexion reviendra.",
+                "The Terminal can't reach the clients' servers. New emails will arrive when the connection is back.",
+                "El Terminal no puede conectar con los servidores de los clientes. Los nuevos correos llegarán cuando vuelva la conexión.",
+                "لا يستطيع الطرفية الوصول إلى خوادم الزبائن. ستصل الرسائل الجديدة عند عودة الاتصال.");
+            Add("Partage de connexion du téléphone ({0} DH)",
+                "Phone hotspot ({0} DH)",
+                "Compartir conexión del móvil ({0} DH)",
+                "مشاركة اتصال الهاتف ({0} DH)");
+            Add("Connexion partagée depuis ton téléphone : tu peux retravailler.",
+                "Connection shared from your phone: you can work again.",
+                "Conexión compartida desde tu móvil: puedes volver a trabajar.",
+                "تمت مشاركة الاتصال من هاتفك: يمكنك العمل من جديد.");
+            Add("Coupure de courant jusqu'à environ {0}",
+                "Power cut until about {0}",
+                "Corte de luz hasta las {0} aprox.",
+                "انقطاع الكهرباء حتى حوالي {0}");
+            Add("Pas d'internet jusqu'à environ {0}",
+                "No internet until about {0}",
+                "Sin internet hasta las {0} aprox.",
+                "لا إنترنت حتى حوالي {0}");
+            Add("Coupure de courant ! Tout s'éteint. Retour prévu vers {0}. Les clients sont prévenus : heures limites repoussées.",
+                "Power cut! Everything goes dark. Expected back around {0}. Clients were told: deadlines pushed back.",
+                "¡Corte de luz! Todo se apaga. Vuelve hacia las {0}. Los clientes están avisados: plazos aplazados.",
+                "انقطاع الكهرباء! كل شيء انطفأ. العودة متوقعة حوالي {0}. تم إخبار الزبائن: تم تأجيل المواعيد.");
+            Add("Électricité",
+                "Electricity",
+                "Electricidad",
+                "الكهرباء");
+            Add("Coupure de courant dans ton quartier (travaux). Retour prévu vers {0}.",
+                "Power cut in your area (works). Expected back around {0}.",
+                "Corte de luz en tu barrio (obras). Vuelve hacia las {0}.",
+                "انقطاع الكهرباء في حيك (أشغال). العودة متوقعة حوالي {0}.");
+            Add("Plus d'internet ! Le Terminal ne peut plus se connecter aux clients. Retour vers {0} (ou partage de connexion du téléphone : {1} DH).",
+                "Internet is down! The Terminal can't reach clients. Back around {0} (or phone hotspot: {1} DH).",
+                "¡Sin internet! El Terminal no puede conectar con los clientes. Vuelve hacia las {0} (o compartir conexión del móvil: {1} DH).",
+                "انقطع الإنترنت! لا تستطيع الطرفية الاتصال بالزبائن. العودة حوالي {0} (أو مشاركة اتصال الهاتف: {1} DH).");
+            Add("Fournisseur internet",
+                "Internet provider",
+                "Proveedor de internet",
+                "مزود الإنترنت");
+            Add("Panne sur ta ligne. Rétablissement estimé vers {0}. Nous nous excusons.",
+                "Fault on your line. Estimated repair around {0}. We apologise.",
+                "Avería en tu línea. Reparación estimada hacia las {0}. Disculpa las molestias.",
+                "عطل في خطك. الإصلاح متوقع حوالي {0}. نعتذر.");
+            Add("ALERTE : TON PC est attaqué ! Règle-le avant {0}, sinon le pirate pourrait vider ton compte.",
+                "ALERT: YOUR PC is under attack! Fix it before {0}, or the hacker could empty your account.",
+                "ALERTA: ¡TU PC está siendo atacado! Resuélvelo antes de las {0} o el pirata podría vaciar tu cuenta.",
+                "تنبيه: حاسوبك يتعرض لهجوم! أصلحه قبل {0}، وإلا قد يفرغ القرصان حسابك.");
+            Add("Antivirus",
+                "Antivirus",
+                "Antivirus",
+                "مضاد الفيروسات");
+            Add("Menace détectée sur ton PC ! Ouvre Mail sur le PC. À régler avant {0}.",
+                "Threat detected on your PC! Open Mail on the PC. Fix it before {0}.",
+                "¡Amenaza detectada en tu PC! Abre Correo en el PC. Resolver antes de las {0}.",
+                "تم اكتشاف تهديد في حاسوبك! افتح البريد في الحاسوب. يجب حله قبل {0}.");
+            Add("Le courant est revenu. Rallume le PC si tu en as besoin.",
+                "Power is back. Turn the PC on again if you need it.",
+                "Ha vuelto la luz. Enciende el PC si lo necesitas.",
+                "عادت الكهرباء. شغل الحاسوب إذا احتجت إليه.");
+            Add("Le courant est rétabli. Merci de votre patience.",
+                "Power is restored. Thank you for your patience.",
+                "La luz se ha restablecido. Gracias por tu paciencia.",
+                "تمت إعادة الكهرباء. شكرا لصبرك.");
+            Add("Internet est revenu !",
+                "Internet is back!",
+                "¡Ha vuelto internet!",
+                "عاد الإنترنت!");
+            Add("Coupure de courant : rien ne s'allume pour l'instant.",
+                "Power cut: nothing turns on for now.",
+                "Corte de luz: nada se enciende por ahora.",
+                "انقطاع الكهرباء: لا شيء يشتغل حاليا.");
+            Add("Coupure de courant : le PC ne peut pas s'allumer.",
+                "Power cut: the PC can't turn on.",
+                "Corte de luz: el PC no puede encenderse.",
+                "انقطاع الكهرباء: لا يمكن تشغيل الحاسوب.");
+            Add("Virement frauduleux (PC piraté)",
+                "Fraudulent transfer (hacked PC)",
+                "Transferencia fraudulenta (PC pirateado)",
+                "تحويل احتيالي (حاسوب مخترق)");
+            Add("Virement de {0} DH effectué depuis ton compte. Ce n'est pas toi ? Ton PC a été piraté.",
+                "A {0} DH transfer was made from your account. Not you? Your PC was hacked.",
+                "Se ha hecho una transferencia de {0} DH desde tu cuenta. ¿No has sido tú? Tu PC fue pirateado.",
+                "تم تحويل {0} DH من حسابك. لست أنت؟ تم اختراق حاسوبك.");
+            Add("Forfait internet mobile (partage de connexion)",
+                "Mobile data (hotspot)",
+                "Datos móviles (compartir conexión)",
+                "باقة إنترنت الهاتف (مشاركة الاتصال)");
             Add(MVP0Game.WelcomeBodyFr,
                 "Hi and welcome!\n\nYou now work as a cybersecurity analyst, from your own place.\n\nHOW IT WORKS:\n1. Clients send you their problems by email (here, in Mail).\n2. Open the TERMINAL (>_ icon on the desktop) to connect to their server and fix it.\n3. When it's solved, you get paid: check the Bank app.\n4. With your money, buy tools in the PatchStore, or groceries with your phone (T key).\n\nDon't forget to eat, drink, sleep and shower: a tired analyst makes mistakes!\n\nAlso watch out for emails with links: it's up to YOU to spot the traps.\nFor each email with a link: 'Report phishing' (bonus if it's a trap) or 'Open the link'.\n\nFeeling confident? Turn on EXPERT MODE in the pause menu (Esc): no guide, but +30% pay.\n\nYOUR WORK DAY: from 8:00 to 18:00. Clients write at any time (you get an SMS):\nsometimes 3 in the same hour, sometimes nothing for 2 hours. Each ticket has its PAY and its DEADLINE.\nIn Mail, click 'Work on this ticket', then open the Terminal. From 18:00, go to sleep to move to the next day.\nYou start in a small room (rent 1200 DH / month). With the Immo app, you can move to a studio, then an apartment.\nElectricity is paid every month with the rent: turn off the lights (switches near the doors) and the PC when you don't use them.\nYour progress is saved automatically (phone > Settings).\n\nNote: missions and the terminal are in French for now.\n\nThe HR team",
                 "¡Hola y bienvenido!\n\nAhora trabajas como analista de ciberseguridad desde tu casa.\n\nCÓMO FUNCIONA:\n1. Los clientes te envían sus problemas por correo (aquí, en Correo).\n2. Abre el TERMINAL (icono >_ del escritorio) para conectarte a su servidor y repararlo.\n3. Cuando está resuelto, cobras: mira la app Banco.\n4. Con tu dinero, compra herramientas en el PatchStore, o comida con tu teléfono (tecla T).\n\nNo olvides comer, beber, dormir y ducharte: ¡un analista cansado comete errores!\n\nCuidado también con los correos con enlaces: TÚ tienes que detectar las trampas.\nPara cada correo con enlace: 'Denunciar phishing' (bonus si es una trampa) o 'Abrir el enlace'.\n\n¿Te sientes cómodo? Activa el MODO EXPERTO en el menú de pausa (Esc): sin guía, pero +30 % de pago.\n\nTU JORNADA LABORAL: de 8:00 a 18:00. Los clientes escriben en cualquier momento (recibes un SMS):\na veces 3 en la misma hora, a veces nada durante 2 horas. Cada ticket tiene su PAGO y su HORA LÍMITE.\nEn Correo, pulsa 'Trabajar en este ticket' y abre el Terminal. Desde las 18:00, ve a dormir para pasar al día siguiente.\nEmpiezas en una pequeña habitación (alquiler 1200 DH / mes). Con la app Immo podrás mudarte a un estudio y luego a un apartamento.\nLa electricidad se paga cada mes con el alquiler: apaga las luces (interruptores junto a las puertas) y el PC cuando no los uses.\nTu progreso se guarda automáticamente (teléfono > Ajustes).\n\nNota: por ahora, las misiones y el terminal están en francés.\n\nEl equipo de RR. HH.",
