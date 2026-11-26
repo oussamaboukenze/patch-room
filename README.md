@@ -206,3 +206,11 @@ Assets/ThirdParty/ assets externes (ne jamais modifier)
   - coupure de courant : tout s'éteint, le PC ne démarre plus, les heures limites sont repoussées ;
   - panne d'internet : le Terminal est coupé et les emails attendent ; partage de connexion du téléphone pour 20 DH ;
   - attaque contre TON PC : ticket urgent non payé (2 h pour le régler), sinon un virement frauduleux part de ton compte.
+
+
+## Design (v0.5)
+- Setup de bureau : écran vertical avec des logs qui défilent, barre lumineuse, clavier mécanique avec éclairage RGB,
+  tapis, enceintes, casque sur support, tasse, plante, chaise gamer, enseigne lumineuse avec le logo.
+  Les LED (bande, clavier, casque) font lentement le tour des couleurs. L'écran principal montre le bureau du PC vu de la pièce.
+- Écran titre cinématique : la caméra se balance devant le bureau, le menu est à gauche sur un dégradé.
+- Vrai ciel dehors : nuages, dégradé qui suit l'heure (bleu le jour, orange et rose au coucher, nuit étoilée), soleil et lune.
