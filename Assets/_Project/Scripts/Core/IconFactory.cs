@@ -106,6 +106,14 @@ namespace PatchRoom.Core
                         c.Line(0.36f + i * 0.14f, 0.53f, 0.36f + i * 0.14f, 0.75f, 0.018f, Hex(0xC6281A));
                     break;
 
+                case "academy":   // chapeau de diplômé
+                    c.AppTile(Hex(0x5B6CFF), Hex(0x2B2F9E));
+                    c.Polygon(W, 0.50f, 0.24f, 0.88f, 0.42f, 0.50f, 0.60f, 0.12f, 0.42f);
+                    c.Polygon(Hex(0xDDE0FF), 0.30f, 0.50f, 0.70f, 0.50f, 0.70f, 0.70f, 0.50f, 0.78f, 0.30f, 0.70f);
+                    c.Line(0.80f, 0.46f, 0.80f, 0.70f, 0.025f, Hex(0xFFD21F));
+                    c.Circle(0.80f, 0.72f, 0.04f, Hex(0xFFD21F));
+                    break;
+
                 case "deals":   // étiquette de prix avec un "%"
                     c.AppTile(Hex(0xFFC93C), Hex(0xE8590C));
                     c.Polygon(W, 0.22f, 0.40f, 0.42f, 0.20f, 0.80f, 0.20f, 0.80f, 0.80f, 0.42f, 0.80f, 0.22f, 0.60f);

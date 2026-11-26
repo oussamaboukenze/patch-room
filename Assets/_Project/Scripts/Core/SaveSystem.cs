@@ -31,6 +31,8 @@ namespace PatchRoom.Core
         public List<string> transactions = new List<string>();
         public List<string> notes = new List<string>();
         public List<string> ownedTools = new List<string>();
+        public List<string> certsBought = new List<string>(), certs = new List<string>();
+        public int lastExamDay;
 
         public int missionIndex;
         public bool missionActive;
@@ -121,6 +123,9 @@ namespace PatchRoom.Core
                     transactions = new List<string>(state.transactions),
                     notes = new List<string>(state.notes),
                     ownedTools = new List<string>(state.ownedTools),
+                    certsBought = new List<string>(state.certsBought),
+                    certs = new List<string>(state.certs),
+                    lastExamDay = state.lastExamDay,
                     missionsCompleted = missions.Completed,
                     hunger = needs.hunger,
                     thirst = needs.thirst,
@@ -195,6 +200,9 @@ namespace PatchRoom.Core
             Replace(state.transactions, d.transactions);
             Replace(state.notes, d.notes);
             Replace(state.ownedTools, d.ownedTools);
+            Replace(state.certsBought, d.certsBought);
+            Replace(state.certs, d.certs);
+            state.lastExamDay = d.lastExamDay;
 
             // Le logement d'abord (le frigo, l'armoire et la position du joueur en dépendent)
             var tier = d.version >= 2 ? (HomeTier)Mathf.Clamp(d.homeTier, 0, 2) : HomeTier.Studio;

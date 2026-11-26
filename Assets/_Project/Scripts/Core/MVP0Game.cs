@@ -99,6 +99,13 @@ namespace PatchRoom.Core
             var picker = cameraGo.AddComponent<World.ShopPicker>();     // "combien en prendre ?" au supermarché
             picker.player = fps;
             picker.interaction = interaction;
+
+            // Imprévus : coupure de courant, panne d'internet, attaque contre ton PC
+            var events = gameObject.AddComponent<RandomEvents>();
+            events.state = state;
+            events.missions = missions;
+            events.day = day;
+            events.interaction = interaction;
             interaction.playerCamera = camera;
             interaction.player = fps;
             interaction.desktop = desktop;
