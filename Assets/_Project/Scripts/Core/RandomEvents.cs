@@ -60,7 +60,7 @@ namespace PatchRoom.Core
             float now = day.Minutes;
             if (running == Kind.None && planned != Kind.None && now >= plannedAt && now < plannedAt + 60f)
             {
-                Start(planned);
+                Begin(planned);
                 planned = Kind.None;
             }
             if (running != Kind.None && endsAt >= 0f && now >= endsAt) Stop();
@@ -79,7 +79,7 @@ namespace PatchRoom.Core
             Debug.Log($"[PatchRoom] Imprévu prévu jour {d} : {planned} à {DayCycle.Format(plannedAt)}");
         }
 
-        void Start(Kind k)
+        void Begin(Kind k)
         {
             running = k;
             float duration;

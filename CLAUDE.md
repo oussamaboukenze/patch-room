@@ -30,6 +30,8 @@ Le joueur (Oussama) parle darija / français : répondre en darija ou français,
 ## Systèmes
 - Certifications (`Core/Certifications.cs`, appli PC "Academy" dans `Computer/DesktopAcademy.cs`) : bonus de paiement, +1 client/jour.
 - Imprévus (`Core/RandomEvents.cs`, `Outage`) : coupure de courant, panne d'internet, attaque contre ton PC (tickets n° 900+).
+- Design : setup du bureau (`Core/Battlestation.cs`), écran titre cinématique (`Core/TitleCamera.cs`), ciel (`World/SkyDome.cs`),
+  textures associées (`Core/DeskSkyTextures.cs`).
 - Promos du supermarché (`Life/Deals.cs`), quantités (`World/ShopPicker.cs`), rue et magasin (`World/OutsideWorld.cs`).
 
 ## Travail depuis le cloud
