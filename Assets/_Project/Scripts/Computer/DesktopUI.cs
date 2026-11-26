@@ -13,7 +13,7 @@ namespace PatchRoom.Computer
     /// redimensionner et fermer, et une barre des tâches.
     /// Applications : Terminal, Mail, PatchStore (outils), Banque, Immo.
     /// </summary>
-    public class DesktopUI : MonoBehaviour
+    public partial class DesktopUI : MonoBehaviour
     {
         public TerminalView terminal;
         [NonSerialized] public MailBox mail;
@@ -26,7 +26,7 @@ namespace PatchRoom.Computer
         /// <summary>Appelé par le bouton "Éteindre" de la barre des tâches.</summary>
         [NonSerialized] public Action shutdown;
 
-        enum App { None, Terminal, Mail, Store, Bank, Immo }
+        enum App { None, Terminal, Mail, Store, Bank, Immo, Academy }
 
         /// <summary>Une fenêtre ouverte : sa position, et si elle est réduite ou en plein écran.</summary>
         class Window
@@ -317,7 +317,7 @@ namespace PatchRoom.Computer
             Loc.ApplyFont();
             BuildStyles();
 
-            if (Active == App.Terminal) terminal.HandleKeyboard(Event.current);
+            if (Active == App.Terminal && !Outage.NoInternet) terminal.HandleKeyboard(Event.current);
             HandleMouseWindowsGui(Event.current);
 
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), wallpaper);
@@ -345,7 +345,7 @@ namespace PatchRoom.Computer
 
         void DrawIcons()
         {
-            float x = 22, y = 18, size = Mathf.Clamp((Screen.height - 80f) / 5f - 38f, 48f, 76f), gap = 10;
+            float x = 22, y = 18, size = Mathf.Clamp((Screen.height - 80f) / 6f - 38f, 44f, 76f), gap = 10;
             string mailName = mail.UnreadCount > 0 ? $"Mail ({mail.UnreadCount})" : "Mail";
             if (Icon(new Rect(x, y, size, size), "terminal", "Terminal")) Open(App.Terminal);
             y += size + 28 + gap;
@@ -356,6 +356,8 @@ namespace PatchRoom.Computer
             if (Icon(new Rect(x, y, size, size), "bank", Loc.T("Banque"))) Open(App.Bank);
             y += size + 28 + gap;
             if (Icon(new Rect(x, y, size, size), "immo", "Immo")) Open(App.Immo);
+            y += size + 28 + gap;
+            if (Icon(new Rect(x, y, size, size), "academy", "Academy")) Open(App.Academy);
         }
 
         bool Icon(Rect r, string iconId, string label)
@@ -387,6 +389,7 @@ namespace PatchRoom.Computer
                 case App.Store: return "store";
                 case App.Bank: return "bank";
                 case App.Immo: return "immo";
+                case App.Academy: return "academy";
                 default: return "";
             }
         }
@@ -423,6 +426,7 @@ namespace PatchRoom.Computer
                 case App.Store: DrawStore(content); break;
                 case App.Bank: DrawBank(content); break;
                 case App.Immo: DrawImmo(content); break;
+                case App.Academy: DrawAcademy(content); break;
             }
 
             // Poignée pour changer la taille (coin en bas à droite)
@@ -481,6 +485,7 @@ namespace PatchRoom.Computer
                 case App.Mail: return Loc.T("Mail - boîte de réception");
                 case App.Store: return Loc.T("PatchStore - outils pour pros de la sécurité");
                 case App.Bank: return Loc.T("Banque - ton compte");
+                case App.Academy: return Loc.T("Academy - formations et certifications");
                 case App.Immo: return Loc.T("Immo Casa - trouver un logement");
                 default: return "";
             }
@@ -490,6 +495,7 @@ namespace PatchRoom.Computer
 
         void DrawTerminal(Rect r)
         {
+            if (Outage.NoInternet) { DrawNoInternet(r); return; }
             var shell = missions?.Shell;
             var t = missions?.ActiveTicket;
             if (shell == null || t == null)
@@ -927,6 +933,7 @@ namespace PatchRoom.Computer
                 case App.Store: return "PatchStore";
                 case App.Bank: return Loc.T("Banque");
                 case App.Immo: return "Immo";
+                case App.Academy: return "Academy";
                 default: return "";
             }
         }

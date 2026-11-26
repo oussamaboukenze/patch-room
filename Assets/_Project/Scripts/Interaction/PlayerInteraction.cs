@@ -117,7 +117,9 @@ namespace PatchRoom.Interaction
             if (targetComputer != null)
             {
                 // PC éteint : [E] l'allume ; il faut attendre qu'il ait démarré pour s'en servir
-                if (!targetComputer.Powered)
+                if (!targetComputer.Powered && Core.Outage.PowerCut)
+                    ShowMessage("Coupure de courant : le PC ne peut pas s'allumer.", 3f);
+                else if (!targetComputer.Powered)
                 {
                     targetComputer.SetPower(true);
                     Core.Sfx.Play("click", 0.7f);

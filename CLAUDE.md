@@ -22,6 +22,16 @@ Le joueur (Oussama) parle darija / français : répondre en darija ou français,
 - Build local : créer `Builds/build.request` → `Assets/_Project/Editor/BuildGame.cs` construit `Builds/PatchRoom/PatchRoom.exe`
   dès que Unity a fini de compiler. Build cloud : `.github/workflows/build.yml` (GameCI).
 
+## Outils (dossier Tools/, ignoré par Unity)
+- `Tools/loc/tr.py` + `python3 Tools/loc/gen_loctable.py` : ajouter les traductions puis régénérer `Core/LocTable.cs`.
+- `Tools/missions/make_missions.py` (missions 005-010), `make_perso.py` (attaques contre ton PC) : génèrent et vérifient les JSON.
+- Chaque nouveau fichier dans Assets/ doit avoir son `.meta` (guid unique), sinon Unity en crée un autre sur le PC.
+
+## Systèmes
+- Certifications (`Core/Certifications.cs`, appli PC "Academy" dans `Computer/DesktopAcademy.cs`) : bonus de paiement, +1 client/jour.
+- Imprévus (`Core/RandomEvents.cs`, `Outage`) : coupure de courant, panne d'internet, attaque contre ton PC (tickets n° 900+).
+- Promos du supermarché (`Life/Deals.cs`), quantités (`World/ShopPicker.cs`), rue et magasin (`World/OutsideWorld.cs`).
+
 ## Travail depuis le cloud
 - Faire les modifications sur une branche, ouvrir une Pull Request, Oussama la fusionne.
 - Le workflow "Build Windows" compile le projet et fournit le .exe dans les artefacts (s'il a la licence Unity).

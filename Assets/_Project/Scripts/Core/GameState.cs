@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace PatchRoom.Core
@@ -92,6 +93,13 @@ namespace PatchRoom.Core
             "Courses : penser à commander de l'eau."
         };
         public readonly List<string> ownedTools = new List<string>();
+
+        // Certifications : formations achetées, diplômes obtenus, jour du dernier examen (un essai par jour)
+        public readonly List<string> certsBought = new List<string>();
+        public readonly List<string> certs = new List<string>();
+        public int lastExamDay;
+
+        public bool HasCert(string id) => certs.Contains(id);
 
         /// <summary>Crédit en cours (null = aucun).</summary>
         public Loan loan;
@@ -188,8 +196,9 @@ namespace PatchRoom.Core
         // ---------- Bonus des outils du PatchStore ----------
 
         public bool HasTool(string id) => ownedTools.Contains(id);
-        public float MissionPayMultiplier => 1f + (HasTool("usb128") ? 0.05f : 0f) + (HasTool("rpi5") ? 0.10f : 0f) + (HasTool("ecran") ? 0.15f : 0f);
-        public int MissionRepBonus => HasTool("livre") ? 1 : 0;
+        public float MissionPayMultiplier => 1f + (HasTool("usb128") ? 0.05f : 0f) + (HasTool("rpi5") ? 0.10f : 0f) + (HasTool("ecran") ? 0.15f : 0f)
+                                             + Certifications.All.Where(c => HasCert(c.id)).Sum(c => c.payBonus);
+        public int MissionRepBonus => (HasTool("livre") ? 1 : 0) + Certifications.All.Where(c => HasCert(c.id)).Sum(c => c.repBonus);
         public int QuizBonusExtra => HasTool("livre") ? 15 : 0;
         public float EnergyDrainMultiplier => HasTool("casque") ? 0.8f : 1f;
         public int PhishingReportBonusExtra => HasTool("fido2") ? 10 : 0;
