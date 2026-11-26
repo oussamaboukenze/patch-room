@@ -1,0 +1,213 @@
+using System.Linq;
+using NUnit.Framework;
+using PatchRoom.Core;
+using PatchRoom.Missions;
+using PatchRoom.Terminal;
+using UnityEngine;
+
+namespace PatchRoom.EditorTools.Tests
+{
+    public class PatchRoomTests
+    {
+        static Mission MakeMission(MissionData data) => new Mission(data);
+
+        [Test]
+        public void Grep_HandlesFlagsAndRelativePrefix()
+        {
+            var data = MissionGenerator.Generate(4); // seed déterministe
+            // Force un fichier auth.log simple pour tester grep -i et ./
+            data.machine.files = new[]
+            {
+                new FileData { name = "auth.log", lines = new[] { "Failed password for ali", "Accepted password for ali" } }
+            };
+            var shell = new TerminalShell(MakeMission(data), showWelcome: false);
+
+            shell.Submit("grep -i failed ./auth.log");
+
+            Assert.IsTrue(shell.Lines.Any(l => l.Contains("Failed password for ali")));
+            Assert.IsTrue(shell.Lines.Any(l => l.Contains("1 ligne(s) trouvée(s)")));
+        }
+
+        [Test]
+        public void HeadAndTail_RespectLineCountFlag()
+        {
+            var data = MissionGenerator.Generate(5);
+            data.machine.files = new[]
+            {
+                new FileData { name = "nums.txt", lines = Enumerable.Range(1, 20).Select(i => $"line-{i}").ToArray() }
+            };
+            var shell = new TerminalShell(MakeMission(data), showWelcome: false);
+
+            shell.Submit("head -n 2 nums.txt");
+            Assert.IsTrue(shell.Lines.Contains("line-1"));
+            Assert.IsTrue(shell.Lines.Contains("line-2"));
+            Assert.IsFalse(shell.Lines.Contains("line-3"));
+
+            shell.Submit("clear");
+            shell.Submit("tail -n 2 nums.txt");
+            Assert.IsTrue(shell.Lines.Contains("line-19"));
+            Assert.IsTrue(shell.Lines.Contains("line-20"));
+            Assert.IsFalse(shell.Lines.Contains("line-18"));
+        }
+
+        [Test]
+        public void TabCompletion_CompletesCommandsFilesAndUsers()
+        {
+            var data = MissionGenerator.Generate(4);
+            data.machine.files = new[] { new FileData { name = "auth.log", lines = new[] { "ok" } } };
+            data.machine.users = new[]
+            {
+                new UserData { name = "root", password = "Rt#12345!aB" },
+                new UserData { name = "karim", password = "karim2024" }
+            };
+            var shell = new TerminalShell(MakeMission(data), showWelcome: false);
+
+            Assert.AreEqual("passwd ", shell.Complete("pass"));
+            Assert.AreEqual("cat auth.log", shell.Complete("cat au"));
+            Assert.AreEqual("passwd karim", shell.Complete("passwd ka"));
+        }
+
+        [Test]
+        public void Userdel_RemovesFromPasswordsAndEtcPasswd()
+        {
+            var data = new MissionData
+            {
+                id = "t1",
+                title = "Backdoor",
+                ticket = new TicketData { from = "client@test.ma", priority = "HAUTE", body = new[] { "help" } },
+                role = new[] { "role" },
+                machine = new MachineData
+                {
+                    hostname = "srv-test",
+                    users = new[]
+                    {
+                        new UserData { name = "root", password = "Rt#12345!aB" },
+                        new UserData { name = "ghost", password = "bad" }
+                    },
+                    files = new[]
+                    {
+                        new FileData
+                        {
+                            name = "/etc/passwd",
+                            lines = new[] { "root:x:0:0:root:/root:/bin/bash", "ghost:x:0:0::/home/ghost:/bin/bash" }
+                        }
+                    }
+                },
+                objectives = new[]
+                {
+                    new ObjectiveData { id = "bd", label = "suppr", type = "userDeleted", user = "ghost" }
+                }
+            };
+            var mission = MakeMission(data);
+            var shell = new TerminalShell(mission, showWelcome: false);
+
+            shell.Submit("userdel ghost");
+
+            Assert.IsTrue(mission.IsComplete);
+            Assert.IsFalse(mission.Machine.UserExists("ghost"));
+            Assert.IsFalse(mission.Machine.Files["/etc/passwd"].Contains("ghost:"));
+        }
+
+        [Test]
+        public void PersistentMalware_RespawnsUntilCronOrFileRemoved()
+        {
+            var data = new MissionData
+            {
+                id = "t2",
+                title = "Miner",
+                ticket = new TicketData { from = "client@test.ma", priority = "HAUTE", body = new[] { "help" } },
+                role = new[] { "role" },
+                machine = new MachineData
+                {
+                    hostname = "srv-miner",
+                    users = new[] { new UserData { name = "root", password = "Rt#12345!aB" } },
+                    files = new[] { new FileData { name = "/tmp/.miner", lines = new[] { "bin" } } },
+                    cron = new[] { "* * * * * /tmp/.miner" },
+                    processes = new[]
+                    {
+                        new ProcessData
+                        {
+                            pid = 4242, user = "www-data", cpu = 95f, command = "/tmp/.miner",
+                            respawnCron = ".miner", respawnFile = "/tmp/.miner"
+                        }
+                    }
+                },
+                objectives = new[]
+                {
+                    new ObjectiveData { id = "k", label = "kill", type = "processKilled", process = ".miner" },
+                    new ObjectiveData { id = "c", label = "cron", type = "cronRemoved", contains = ".miner" },
+                    new ObjectiveData { id = "f", label = "file", type = "fileDeleted", file = "/tmp/.miner" }
+                }
+            };
+            var mission = MakeMission(data);
+            var shell = new TerminalShell(mission, showWelcome: false);
+
+            shell.Submit("kill 4242");
+            Assert.IsFalse(mission.Machine.IsProcessRunning(".miner"));
+
+            // Après 2 commandes supplémentaires, le malware redémarre via cron
+            shell.Submit("whoami");
+            shell.Submit("hostname");
+            Assert.IsTrue(mission.Machine.IsProcessRunning(".miner"));
+
+            // Nettoyage complet : cron + fichier + kill
+            int newPid = mission.Machine.Processes.First(p => p.command.Contains(".miner")).pid;
+            shell.Submit("crontab -d 1");
+            shell.Submit("rm /tmp/.miner");
+            shell.Submit($"kill {newPid}");
+
+            Assert.IsTrue(mission.IsComplete);
+        }
+
+        [Test]
+        public void MissionGenerator_CoversAllArchetypesDeterministically()
+        {
+            var first = MissionGenerator.Generate(10);
+            var repeat = MissionGenerator.Generate(10);
+
+            Assert.AreEqual(first.title, repeat.title);
+            Assert.AreEqual(first.machine.hostname, repeat.machine.hostname);
+
+            for (int i = 4; i < 20; i++)
+            {
+                var d = MissionGenerator.Generate(i);
+                Assert.IsNotNull(d.machine);
+                Assert.IsNotEmpty(d.objectives);
+                Assert.IsNotEmpty(d.steps);
+                Assert.AreEqual(3, d.quiz.Length);
+            }
+        }
+
+        [Test]
+        public void GameState_ToolBonusesAndDebitWork()
+        {
+            var go = new GameObject("TestState");
+            try
+            {
+                var state = go.AddComponent<GameState>();
+                state.money = 100;
+                state.Debit(250, "Test découvert");
+                Assert.AreEqual(-150, state.money);
+                Assert.IsFalse(state.TrySpend(10, "Bloqué"));
+
+                state.ownedTools.Add("usb128");
+                state.ownedTools.Add("rpi5");
+                state.ownedTools.Add("ecran");
+                state.ownedTools.Add("casque");
+                state.ownedTools.Add("fido2");
+                state.ownedTools.Add("livre");
+
+                Assert.AreEqual(1.30f, state.MissionPayMultiplier, 0.001f);
+                Assert.AreEqual(0.8f, state.EnergyDrainMultiplier, 0.001f);
+                Assert.AreEqual(0.5f, state.PhishingLossMultiplier, 0.001f);
+                Assert.AreEqual(10, state.PhishingReportBonusExtra);
+                Assert.AreEqual(15, state.QuizBonusExtra);
+                Assert.AreEqual(1, state.MissionRepBonus);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+    }
+}

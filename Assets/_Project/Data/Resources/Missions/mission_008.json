@@ -1,0 +1,350 @@
+{
+  "id": "008",
+  "title": "Injection SQL sur la boutique de babouches",
+  "reward": 900,
+  "timeLimitMinutes": 0,
+  "signature": "Karima",
+  "ticket": {
+    "from": "karima@babouches-fes.ma (gérante)",
+    "priority": "CRITIQUE",
+    "subject": "Nos clients reçoivent des emails d'arnaque avec leurs vraies commandes",
+    "body": [
+      "\"Bonjour, plusieurs clients ont reçu des emails d'arnaque qui citent leur nom, leur adresse et leurs commandes",
+      " sur notre boutique. Quelqu'un a volé notre base de clients ?",
+      " Le site tourne sur le serveur 'shop-fes'. Merci de regarder en urgence.\""
+    ]
+  },
+  "role": [
+    "TON RÔLE : tu es connecté (root) au serveur 'shop-fes' de la boutique en ligne.",
+    "TON BUT  : trouver l'attaque, bloquer le pirate, supprimer la copie des données et protéger les secrets."
+  ],
+  "machine": {
+    "hostname": "shop-fes",
+    "users": [
+      {
+        "name": "root",
+        "password": "Fes#Root-7781!"
+      },
+      {
+        "name": "shopdb",
+        "password": "Babouche2024"
+      }
+    ],
+    "files": [
+      {
+        "name": "/var/www/html/produit.php",
+        "lines": [
+          "<?php $id = $_GET['id'];",
+          "$sql = \"SELECT * FROM produits WHERE id = \" . $id;   // DANGER : pas de requête préparée !"
+        ]
+      },
+      {
+        "name": "/var/www/html/config.php",
+        "lines": [
+          "<?php // connexion à la base",
+          "$db_user = 'shopdb';",
+          "$db_pass = 'Babouche2024';"
+        ]
+      },
+      {
+        "name": "/var/www/html/export_clients.sql",
+        "lines": [
+          "-- copie de la table clients (fichier créé par le pirate, téléchargeable par tout le monde !)",
+          "INSERT INTO clients VALUES ('Amine B.', 'Rabat', 'amine@...', 'commande 312 : babouches rouges T42');",
+          "... (1 840 clients)"
+        ]
+      },
+      {
+        "name": "access.log",
+        "lines": [
+          "25/Nov 11:20:01 102.50.8.14 \"GET /produit.php?id=12 HTTP/1.1\" 200",
+          "25/Nov 22:41:10 45.155.205.86 \"GET /produit.php?id=12' HTTP/1.1\" 500 (erreur SQL)",
+          "25/Nov 22:41:35 45.155.205.86 \"GET /produit.php?id=12 UNION SELECT nom,adresse,email FROM clients HTTP/1.1\" 200",
+          "25/Nov 22:43:02 45.155.205.86 \"GET /produit.php?id=12 UNION SELECT user,password FROM admin HTTP/1.1\" 200",
+          "25/Nov 22:47:19 45.155.205.86 \"GET /export_clients.sql HTTP/1.1\" 200 (1,2 Mo téléchargés)",
+          "26/Nov 09:02:44 102.50.8.14 \"GET /panier HTTP/1.1\" 200"
+        ]
+      }
+    ],
+    "permissions": [
+      {
+        "file": "/var/www/html/config.php",
+        "mode": "644",
+        "owner": "www-data"
+      },
+      {
+        "file": "/var/www/html/export_clients.sql",
+        "mode": "644",
+        "owner": "www-data"
+      }
+    ],
+    "processes": [
+      {
+        "pid": 1,
+        "user": "root",
+        "cpu": 0.1,
+        "command": "/sbin/init",
+        "essential": true
+      },
+      {
+        "pid": 318,
+        "user": "root",
+        "cpu": 0.2,
+        "command": "sshd",
+        "essential": true
+      },
+      {
+        "pid": 422,
+        "user": "root",
+        "cpu": 0.0,
+        "command": "cron",
+        "essential": true
+      },
+      {
+        "pid": 730,
+        "user": "www-data",
+        "cpu": 1.6,
+        "command": "nginx: worker process",
+        "essential": true
+      },
+      {
+        "pid": 915,
+        "user": "mysql",
+        "cpu": 3.2,
+        "command": "mysqld",
+        "essential": true
+      }
+    ],
+    "ports": [
+      {
+        "port": 22,
+        "service": "ssh",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 80,
+        "service": "nginx (site web)",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 3306,
+        "service": "mysql (base)",
+        "address": "127.0.0.1"
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "ip",
+      "label": "IP du pirate bloquée",
+      "type": "ipBlocked",
+      "ip": "45.155.205.86"
+    },
+    {
+      "id": "dump",
+      "label": "copie des clients supprimée",
+      "type": "fileDeleted",
+      "file": "/var/www/html/export_clients.sql"
+    },
+    {
+      "id": "config",
+      "label": "config.php protégé (600)",
+      "type": "fileMode",
+      "file": "/var/www/html/config.php",
+      "mode": "600"
+    },
+    {
+      "id": "pwd",
+      "label": "mot de passe de la base changé",
+      "type": "passwordChanged",
+      "user": "shopdb"
+    }
+  ],
+  "warnings": [
+    {
+      "when": "processKilled",
+      "value": "mysqld",
+      "message": [
+        "ATTENTION : mysqld, c'est la base de la boutique (produits, commandes). Plus aucune vente !"
+      ]
+    },
+    {
+      "when": "ipBlocked",
+      "value": "102.50.8.14",
+      "message": [
+        "Attention : 102.50.8.14 est un client normal qui regarde les produits. Débloque-le :  ufw allow 102.50.8.14"
+      ]
+    },
+    {
+      "when": "fileDeleted",
+      "value": "/var/www/html/produit.php",
+      "message": [
+        "Oups : c'était la page des produits. Il fallait la CORRIGER (requête préparée), pas la supprimer."
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Trouver l'attaque",
+      "instruction": "Cherche les requêtes bizarres :  grep UNION access.log",
+      "doneWhen": {
+        "type": "grepFound",
+        "file": "access.log",
+        "mustContain": [
+          "UNION",
+          "45.155.205.86"
+        ]
+      },
+      "explanation": [
+        "[OK] 'UNION SELECT ... FROM clients' dans l'adresse : c'est une INJECTION SQL.",
+        "     Le pirate ajoute sa propre requête à celle du site et lit toute la base."
+      ],
+      "hints": [
+        "Le journal du site s'appelle access.log.",
+        "Les injections SQL contiennent souvent le mot UNION.",
+        "Tape exactement :  grep UNION access.log"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Bloquer le pirate",
+      "instruction": "Bloque son adresse :  ufw deny 45.155.205.86",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "ip"
+      },
+      "explanation": [
+        "[OK] Le pirate est bloqué. Mais il a eu le temps de faire une copie..."
+      ],
+      "hints": [
+        "L'IP est dans les lignes avec UNION.",
+        "C'est 45.155.205.86.",
+        "Tape exactement :  ufw deny 45.155.205.86"
+      ]
+    },
+    {
+      "title": "Trouver la copie",
+      "instruction": "Cherche le fichier exporté :  find sql",
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "find"
+      },
+      "explanation": [
+        "[OK] export_clients.sql est dans /var/www/html : TOUT LE MONDE peut le télécharger depuis Internet !"
+      ],
+      "hints": [
+        "Le pirate a créé un fichier avec les données.",
+        "Il finit par .sql.",
+        "Tape exactement :  find sql"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Supprimer la copie",
+      "instruction": "Supprime-la :  rm /var/www/html/export_clients.sql",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "dump"
+      },
+      "explanation": [
+        "[OK] Plus personne ne peut télécharger les données des clients depuis le site."
+      ],
+      "hints": [
+        "Le fichier est export_clients.sql.",
+        "rm + le chemin complet.",
+        "Tape :  rm /var/www/html/export_clients.sql"
+      ]
+    },
+    {
+      "title": "Voir les droits",
+      "instruction": "Affiche les droits des fichiers :  ls -l",
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "ls"
+      },
+      "explanation": [
+        "[OK] config.php est en 644 : lisible par tous. Il contient le mot de passe de la base !"
+      ],
+      "hints": [
+        "Les droits se voient avec ls et une option.",
+        "L'option est -l (comme 'long').",
+        "Tape exactement :  ls -l"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Protéger config.php",
+      "instruction": "Rends-le lisible seulement par son propriétaire :  chmod 600 /var/www/html/config.php",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "config"
+      },
+      "explanation": [
+        "[OK] config.php n'est plus lisible par n'importe quel programme du serveur."
+      ],
+      "hints": [
+        "600 = seul le propriétaire peut lire et écrire.",
+        "chmod change les droits.",
+        "Tape :  chmod 600 /var/www/html/config.php"
+      ]
+    },
+    {
+      "title": "Changer le mot de passe",
+      "instruction": "Le pirate a pu lire le mot de passe de la base :  passwd shopdb",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "pwd"
+      },
+      "explanation": [
+        "[OK] Mot de passe changé. Il reste à corriger produit.php avec des requêtes préparées (le développeur s'en charge)."
+      ],
+      "hints": [
+        "Le compte de la base s'appelle shopdb.",
+        "passwd change un mot de passe.",
+        "Tape :  passwd shopdb"
+      ]
+    }
+  ],
+  "lesson": [
+    "FICHE DE COURS : INJECTION SQL",
+    "",
+    "1. Le site colle ce que tape le visiteur directement dans sa requête SQL (id=12 ...).",
+    "2. Le pirate ajoute 'UNION SELECT ... FROM clients' et lit toute la base.",
+    "3. Signes : erreurs 500, mots UNION / SELECT / ' dans access.log.",
+    "4. Réaction : bloquer l'IP, supprimer les copies de données, changer les mots de passe exposés.",
+    "5. LA VRAIE CORRECTION : des REQUÊTES PRÉPARÉES (le visiteur ne peut plus modifier la requête).",
+    "6. La loi (protection des données) oblige souvent à prévenir les clients touchés."
+  ],
+  "quiz": [
+    {
+      "question": "Quel mot trahit souvent une injection SQL dans les journaux ?",
+      "choices": [
+        "UNION",
+        "HELLO",
+        "PING"
+      ],
+      "answer": 0,
+      "explanation": "UNION SELECT permet de coller une requête du pirate à celle du site."
+    },
+    {
+      "question": "Comment corriger produit.php pour de bon ?",
+      "choices": [
+        "utiliser des requêtes préparées",
+        "changer de navigateur",
+        "mettre le site en majuscules"
+      ],
+      "answer": 0,
+      "explanation": "Avec une requête préparée, ce que tape le visiteur reste une simple valeur, jamais du code SQL."
+    },
+    {
+      "question": "Pourquoi changer le mot de passe 'shopdb' ?",
+      "choices": [
+        "le pirate a pu le lire dans config.php",
+        "il était trop long",
+        "pour faire joli"
+      ],
+      "answer": 0,
+      "explanation": "config.php était lisible par tous (644) et le pirate avait accès au serveur web."
+    }
+  ]
+}

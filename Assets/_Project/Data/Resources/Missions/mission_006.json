@@ -1,0 +1,338 @@
+{
+  "id": "006",
+  "title": "Fausse page de banque sur le site de l'école",
+  "reward": 750,
+  "timeLimitMinutes": 0,
+  "signature": "M. Benjelloun",
+  "ticket": {
+    "from": "direction@ecole-alamal.ma (directeur)",
+    "priority": "HAUTE",
+    "subject": "Notre site héberge une fausse page de banque ?!",
+    "body": [
+      "\"Bonjour, la banque nous a appelés : une fausse page de connexion à leur site est hébergée CHEZ NOUS,",
+      " sur ecole-alamal.ma, et des gens y tapent leurs codes bancaires !",
+      " On n'a rien mis de tel. Notre site risque d'être bloqué. Merci d'enlever ça vite.\""
+    ]
+  },
+  "role": [
+    "TON RÔLE : tu es connecté (root) au serveur web 'web-ecole' de l'école Al Amal.",
+    "TON BUT  : trouver la fausse page, la supprimer avec les mots de passe volés, et fermer l'accès du pirate."
+  ],
+  "machine": {
+    "hostname": "web-ecole",
+    "users": [
+      {
+        "name": "root",
+        "password": "Ecole#Root-551!"
+      },
+      {
+        "name": "webmaster",
+        "password": "ecole123"
+      }
+    ],
+    "files": [
+      {
+        "name": "/var/www/html/index.php",
+        "lines": [
+          "<?php // site de l'école Al Amal : actualités, inscriptions, contact"
+        ]
+      },
+      {
+        "name": "/var/www/html/.well-known/banque-login/index.php",
+        "lines": [
+          "<!-- copie de la page de connexion d'une vraie banque -->",
+          "<form action='save.php'> Identifiant : <input> Mot de passe : <input type=password> </form>"
+        ]
+      },
+      {
+        "name": "/var/www/html/.well-known/banque-login/victimes.txt",
+        "lines": [
+          "id=AB4521 mdp=Soleil2020",
+          "id=KH9910 mdp=Maroc#55",
+          "id=YT0042 mdp=123456 (et 37 autres lignes...)"
+        ]
+      },
+      {
+        "name": "ftp.log",
+        "lines": [
+          "24/Nov 14:02:11 FTP: login OK webmaster from 105.66.20.4 (le directeur, normal)",
+          "25/Nov 03:12:44 FTP: login OK webmaster from 89.248.165.33",
+          "25/Nov 03:12:58 FTP: UPLOAD /var/www/html/.well-known/banque-login/index.php from 89.248.165.33",
+          "25/Nov 03:13:05 FTP: UPLOAD /var/www/html/.well-known/banque-login/save.php from 89.248.165.33"
+        ]
+      },
+      {
+        "name": "/var/www/html/.well-known/banque-login/save.php",
+        "lines": [
+          "<?php file_put_contents('victimes.txt', ...); // enregistre les mots de passe tapés"
+        ]
+      }
+    ],
+    "processes": [
+      {
+        "pid": 1,
+        "user": "root",
+        "cpu": 0.1,
+        "command": "/sbin/init",
+        "essential": true
+      },
+      {
+        "pid": 318,
+        "user": "root",
+        "cpu": 0.2,
+        "command": "sshd",
+        "essential": true
+      },
+      {
+        "pid": 422,
+        "user": "root",
+        "cpu": 0.0,
+        "command": "cron",
+        "essential": true
+      },
+      {
+        "pid": 720,
+        "user": "www-data",
+        "cpu": 1.3,
+        "command": "apache2 (site web)",
+        "essential": true
+      },
+      {
+        "pid": 760,
+        "user": "root",
+        "cpu": 0.3,
+        "command": "vsftpd (serveur FTP)",
+        "essential": true
+      }
+    ],
+    "ports": [
+      {
+        "port": 21,
+        "service": "vsftpd (FTP)",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 22,
+        "service": "ssh",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 80,
+        "service": "apache2 (site web)",
+        "address": "0.0.0.0"
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "page",
+      "label": "fausse page supprimée",
+      "type": "fileDeleted",
+      "file": "/var/www/html/.well-known/banque-login/index.php"
+    },
+    {
+      "id": "save",
+      "label": "script voleur supprimé",
+      "type": "fileDeleted",
+      "file": "/var/www/html/.well-known/banque-login/save.php"
+    },
+    {
+      "id": "pwd",
+      "label": "mot de passe FTP changé",
+      "type": "passwordChanged",
+      "user": "webmaster"
+    },
+    {
+      "id": "ip",
+      "label": "IP du pirate bloquée",
+      "type": "ipBlocked",
+      "ip": "89.248.165.33"
+    }
+  ],
+  "warnings": [
+    {
+      "when": "fileDeleted",
+      "value": "/var/www/html/index.php",
+      "message": [
+        "Oups : c'était la VRAIE page d'accueil de l'école ! (Heureusement, on a une copie.)"
+      ]
+    },
+    {
+      "when": "portBlocked",
+      "value": "80",
+      "message": [
+        "ATTENTION : le port 80, c'est le site de l'école ! Rouvre-le :  ufw allow 80"
+      ]
+    },
+    {
+      "when": "ipBlocked",
+      "value": "105.66.20.4",
+      "message": [
+        "Attention : 105.66.20.4 est le directeur (connexion normale). Débloque-le :  ufw allow 105.66.20.4"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Trouver la fausse page",
+      "instruction": "Cherche les fichiers qui parlent de banque :  find banque",
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "find"
+      },
+      "explanation": [
+        "[OK] Un dossier 'banque-login' est caché dans .well-known (un dossier technique que personne ne regarde)."
+      ],
+      "hints": [
+        "La commande find cherche un mot dans le nom des fichiers.",
+        "Le mot à chercher est 'banque'.",
+        "Tape exactement :  find banque"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Voir les dégâts",
+      "instruction": "Lis ce qu'elle a volé :  cat /var/www/html/.well-known/banque-login/victimes.txt",
+      "doneWhen": {
+        "type": "fileRead",
+        "file": "/var/www/html/.well-known/banque-login/victimes.txt"
+      },
+      "explanation": [
+        "[OK] 40 personnes ont déjà tapé leurs codes bancaires. Il faudra prévenir la banque (elle bloquera ces comptes)."
+      ],
+      "hints": [
+        "Le fichier victimes.txt est dans le dossier trouvé.",
+        "cat affiche un fichier.",
+        "Tape :  cat /var/www/html/.well-known/banque-login/victimes.txt"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Supprimer la page",
+      "instruction": "Supprime la fausse page :  rm /var/www/html/.well-known/banque-login/index.php",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "page"
+      },
+      "explanation": [
+        "[OK] La fausse page n'existe plus : les victimes ne peuvent plus être piégées."
+      ],
+      "hints": [
+        "La page s'appelle index.php, dans le dossier banque-login.",
+        "rm + le chemin complet.",
+        "Tape :  rm /var/www/html/.well-known/banque-login/index.php"
+      ]
+    },
+    {
+      "title": "Supprimer le voleur",
+      "instruction": "Supprime le script qui enregistre les codes :  rm /var/www/html/.well-known/banque-login/save.php",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "save"
+      },
+      "explanation": [
+        "[OK] Plus rien n'enregistre de mots de passe."
+      ],
+      "hints": [
+        "save.php écrit les mots de passe dans victimes.txt.",
+        "Il est dans le même dossier.",
+        "Tape :  rm /var/www/html/.well-known/banque-login/save.php"
+      ]
+    },
+    {
+      "title": "Comprendre l'entrée",
+      "instruction": "Regarde qui a envoyé ces fichiers :  grep UPLOAD ftp.log",
+      "doneWhen": {
+        "type": "grepFound",
+        "file": "ftp.log",
+        "mustContain": [
+          "UPLOAD",
+          "89.248.165.33"
+        ]
+      },
+      "explanation": [
+        "[OK] Le pirate s'est connecté en FTP avec le compte 'webmaster' à 3h du matin, puis a envoyé la fausse page.",
+        "     Il connaissait donc le mot de passe 'ecole123'."
+      ],
+      "hints": [
+        "Les fichiers ont été envoyés par FTP.",
+        "Le journal ftp.log note chaque envoi (UPLOAD).",
+        "Tape exactement :  grep UPLOAD ftp.log"
+      ],
+      "impliedByLater": true
+    },
+    {
+      "title": "Changer le mot de passe",
+      "instruction": "Change le mot de passe FTP :  passwd webmaster",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "pwd"
+      },
+      "explanation": [
+        "[OK] Le pirate ne peut plus se connecter avec l'ancien mot de passe."
+      ],
+      "hints": [
+        "Le compte utilisé est 'webmaster'.",
+        "passwd change un mot de passe.",
+        "Tape :  passwd webmaster"
+      ]
+    },
+    {
+      "title": "Bloquer le pirate",
+      "instruction": "Bloque son adresse :  ufw deny 89.248.165.33",
+      "doneWhen": {
+        "type": "objective",
+        "objective": "ip"
+      },
+      "explanation": [
+        "[OK] Le pirate est bloqué. Conseil : remplacer FTP par SFTP (chiffré) et activer la 2FA."
+      ],
+      "hints": [
+        "L'IP est dans ftp.log, à 3h du matin.",
+        "C'est 89.248.165.33.",
+        "Tape exactement :  ufw deny 89.248.165.33"
+      ]
+    }
+  ],
+  "lesson": [
+    "FICHE DE COURS : KIT DE PHISHING HÉBERGÉ",
+    "",
+    "1. Les pirates cachent de fausses pages (banque, poste...) sur des sites honnêtes mal protégés.",
+    "2. Les victimes ont confiance car l'adresse du site semble sérieuse.",
+    "3. Nettoyer : supprimer la page ET le script qui vole (save.php), prévenir la banque.",
+    "4. L'entrée : un mot de passe FTP faible. FTP envoie les mots de passe en clair : préférer SFTP.",
+    "5. Surveiller les dossiers cachés (.well-known, .git) : on y trouve souvent des surprises."
+  ],
+  "quiz": [
+    {
+      "question": "Pourquoi les pirates hébergent-ils leur fausse page sur le site de l'école ?",
+      "choices": [
+        "parce que le site a l'air honnête",
+        "parce que c'est plus rapide",
+        "pour aider l'école"
+      ],
+      "answer": 0,
+      "explanation": "Un site légitime inspire confiance et n'est pas encore sur les listes noires."
+    },
+    {
+      "question": "Que fait save.php ?",
+      "choices": [
+        "il enregistre les mots de passe tapés par les victimes",
+        "il sauvegarde le site",
+        "il rend le site plus rapide"
+      ],
+      "answer": 0,
+      "explanation": "C'est le 'voleur' : il écrit chaque identifiant dans victimes.txt."
+    },
+    {
+      "question": "Quel protocole remplace FTP de façon plus sûre ?",
+      "choices": [
+        "SFTP",
+        "HTTP",
+        "Telnet"
+      ],
+      "answer": 0,
+      "explanation": "SFTP chiffre la connexion : le mot de passe ne circule plus en clair."
+    }
+  ]
+}

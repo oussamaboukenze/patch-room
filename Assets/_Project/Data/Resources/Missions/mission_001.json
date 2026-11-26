@@ -1,0 +1,262 @@
+{
+  "id": "001",
+  "title": "Compte de Karim",
+  "ticket": {
+    "from": "karim@boite.ma (service RH)",
+    "priority": "HAUTE",
+    "body": [
+      "\"Bonjour, je crois que quelqu'un utilise mon compte.",
+      " J'ai reçu une alerte de connexion à 2h du matin",
+      " alors que je dormais. Vous pouvez regarder ?\""
+    ],
+    "subject": "Compte de Karim"
+  },
+  "role": [
+    "TON RÔLE : tu es l'analyste sécurité. Tu es connecté au serveur srv-rh",
+    "(l'ordinateur qui garde les comptes du service RH) avec tous les droits (root).",
+    "TON BUT  : comprendre ce qui s'est passé, puis protéger le compte de Karim."
+  ],
+  "machine": {
+    "hostname": "srv-rh",
+    "users": [
+      {
+        "name": "root",
+        "password": "Xr9#mQ2!vLp7$tZ"
+      },
+      {
+        "name": "karim",
+        "password": "karim2024"
+      }
+    ],
+    "files": [
+      {
+        "name": "auth.log",
+        "lines": [
+          "Nov 25 02:14:01 srv-rh sshd[2190]: Invalid user admin from 185.220.101.47 port 50977 ssh2",
+          "Nov 25 02:14:03 srv-rh sshd[2194]: Invalid user test from 185.220.101.47 port 50991 ssh2",
+          "Nov 25 02:14:06 srv-rh sshd[2201]: Failed password for karim from 185.220.101.47 port 51002 ssh2",
+          "Nov 25 02:14:09 srv-rh sshd[2205]: Failed password for karim from 185.220.101.47 port 51019 ssh2",
+          "Nov 25 02:14:12 srv-rh sshd[2209]: Failed password for karim from 185.220.101.47 port 51036 ssh2",
+          "Nov 25 02:14:15 srv-rh sshd[2213]: Failed password for karim from 185.220.101.47 port 51053 ssh2",
+          "Nov 25 02:14:18 srv-rh sshd[2217]: Failed password for karim from 185.220.101.47 port 51070 ssh2",
+          "Nov 25 02:14:21 srv-rh sshd[2221]: Failed password for karim from 185.220.101.47 port 51087 ssh2",
+          "Nov 25 02:14:24 srv-rh sshd[2225]: Failed password for karim from 185.220.101.47 port 51104 ssh2",
+          "Nov 25 02:14:27 srv-rh sshd[2229]: Failed password for karim from 185.220.101.47 port 51121 ssh2",
+          "Nov 25 02:14:30 srv-rh sshd[2233]: Failed password for karim from 185.220.101.47 port 51138 ssh2",
+          "Nov 25 02:14:33 srv-rh sshd[2237]: Failed password for karim from 185.220.101.47 port 51155 ssh2",
+          "Nov 25 02:14:36 srv-rh sshd[2241]: Failed password for karim from 185.220.101.47 port 51172 ssh2",
+          "Nov 25 02:14:39 srv-rh sshd[2245]: Failed password for karim from 185.220.101.47 port 51189 ssh2",
+          "Nov 25 02:14:42 srv-rh sshd[2249]: Failed password for karim from 185.220.101.47 port 51206 ssh2",
+          "Nov 25 02:14:45 srv-rh sshd[2253]: Failed password for karim from 185.220.101.47 port 51223 ssh2",
+          "Nov 25 02:14:48 srv-rh sshd[2257]: Failed password for karim from 185.220.101.47 port 51240 ssh2",
+          "Nov 25 02:14:51 srv-rh sshd[2261]: Failed password for karim from 185.220.101.47 port 51257 ssh2",
+          "Nov 25 02:14:54 srv-rh sshd[2265]: Failed password for karim from 185.220.101.47 port 51274 ssh2",
+          "Nov 25 02:14:57 srv-rh sshd[2269]: Failed password for karim from 185.220.101.47 port 51291 ssh2",
+          "Nov 25 02:15:00 srv-rh sshd[2273]: Failed password for karim from 185.220.101.47 port 51308 ssh2",
+          "Nov 25 02:15:03 srv-rh sshd[2277]: Failed password for karim from 185.220.101.47 port 51325 ssh2",
+          "Nov 25 02:15:06 srv-rh sshd[2281]: Failed password for karim from 185.220.101.47 port 51342 ssh2",
+          "Nov 25 02:15:09 srv-rh sshd[2285]: Failed password for karim from 185.220.101.47 port 51359 ssh2",
+          "Nov 25 02:15:12 srv-rh sshd[2289]: Failed password for karim from 185.220.101.47 port 51376 ssh2",
+          "Nov 25 02:15:15 srv-rh sshd[2293]: Failed password for karim from 185.220.101.47 port 51393 ssh2",
+          "Nov 25 02:15:18 srv-rh sshd[2297]: Failed password for karim from 185.220.101.47 port 51410 ssh2",
+          "Nov 25 02:15:21 srv-rh sshd[2301]: Failed password for karim from 185.220.101.47 port 51427 ssh2",
+          "Nov 25 02:15:24 srv-rh sshd[2305]: Failed password for karim from 185.220.101.47 port 51444 ssh2",
+          "Nov 25 02:15:27 srv-rh sshd[2309]: Failed password for karim from 185.220.101.47 port 51461 ssh2",
+          "Nov 25 02:15:30 srv-rh sshd[2313]: Failed password for karim from 185.220.101.47 port 51478 ssh2",
+          "Nov 25 02:15:33 srv-rh sshd[2317]: Failed password for karim from 185.220.101.47 port 51495 ssh2",
+          "Nov 25 02:15:36 srv-rh sshd[2321]: Failed password for karim from 185.220.101.47 port 51512 ssh2",
+          "Nov 25 02:15:39 srv-rh sshd[2325]: Failed password for karim from 185.220.101.47 port 51529 ssh2",
+          "Nov 25 02:15:42 srv-rh sshd[2329]: Failed password for karim from 185.220.101.47 port 51546 ssh2",
+          "Nov 25 02:15:45 srv-rh sshd[2333]: Failed password for karim from 185.220.101.47 port 51563 ssh2",
+          "Nov 25 02:15:48 srv-rh sshd[2337]: Failed password for karim from 185.220.101.47 port 51580 ssh2",
+          "Nov 25 02:15:51 srv-rh sshd[2341]: Failed password for karim from 185.220.101.47 port 51597 ssh2",
+          "Nov 25 02:15:54 srv-rh sshd[2345]: Failed password for karim from 185.220.101.47 port 51614 ssh2",
+          "Nov 25 02:15:57 srv-rh sshd[2349]: Failed password for karim from 185.220.101.47 port 51631 ssh2",
+          "Nov 25 02:16:00 srv-rh sshd[2398]: Accepted password for karim from 185.220.101.47 port 51870 ssh2",
+          "Nov 25 08:31:10 srv-rh sshd[3012]: Accepted password for karim from 10.0.0.12 port 50211 ssh2",
+          "Nov 25 09:02:44 srv-rh sshd[3120]: Accepted password for root from 10.0.0.12 port 50388 ssh2"
+        ]
+      },
+      {
+        "name": "notes.txt",
+        "lines": [
+          "TODO admin :",
+          "- mettre à jour le serveur",
+          "- changer le mdp de karim (actuel : karim2024)",
+          "- vérifier les sauvegardes"
+        ]
+      },
+      {
+        "name": "bienvenue.txt",
+        "lines": [
+          "Serveur RH - accès réservé au service informatique."
+        ]
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "password",
+      "label": "mot de passe de karim changé",
+      "type": "passwordChanged",
+      "user": "karim",
+      "ip": ""
+    },
+    {
+      "id": "firewall",
+      "label": "IP de l'attaquant bloquée",
+      "type": "ipBlocked",
+      "user": "",
+      "ip": "185.220.101.47"
+    }
+  ],
+  "warnings": [
+    {
+      "when": "ipBlocked",
+      "value": "10.0.0.12",
+      "message": [
+        "[!] Attention : 10.0.0.12 est l'adresse du BUREAU (les connexions normales du matin).",
+        "[!] Tu viens de bloquer des collègues. Annule avec :  ufw allow 10.0.0.12"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "title": "Découvre les fichiers du serveur",
+      "instruction": "Tape  ls  puis appuie sur Entrée.",
+      "explanation": [
+        "[OK] 'ls' veut dire 'list' : la commande liste les fichiers.",
+        "     Le fichier intéressant est auth.log : le journal des connexions du serveur."
+      ],
+      "hints": [
+        "Un serveur contient des fichiers, comme ton ordinateur. Commence par regarder lesquels.",
+        "La commande 'ls' (pour 'list') affiche la liste des fichiers.",
+        "Tape exactement :  ls  puis appuie sur Entrée."
+      ],
+      "doneWhen": {
+        "type": "commandRun",
+        "command": "ls"
+      },
+      "impliedByLater": true
+    },
+    {
+      "title": "Lis le journal des connexions",
+      "instruction": "Tape  cat auth.log  puis Entrée.",
+      "explanation": [
+        "[OK] Tu vois plein de lignes 'Failed password for karim' à quelques secondes d'intervalle.",
+        "     Quelqu'un essaie de deviner le mot de passe de Karim : c'est une attaque par FORCE BRUTE."
+      ],
+      "hints": [
+        "Un serveur note chaque tentative de connexion dans un fichier 'journal' (en anglais : log).",
+        "Le journal des connexions s'appelle auth.log. La commande 'cat' affiche le contenu d'un fichier.",
+        "Tape exactement :  cat auth.log"
+      ],
+      "doneWhen": {
+        "type": "fileRead",
+        "file": "auth.log"
+      },
+      "impliedByLater": true
+    },
+    {
+      "title": "Trouve qui est vraiment entré",
+      "instruction": "Tape  grep Accepted auth.log  pour ne garder que les connexions réussies.",
+      "explanation": [
+        "[OK] Trouvé ! À 02:16 du matin, l'IP 185.220.101.47 a réussi à entrer dans le compte de Karim.",
+        "     Les connexions de 10.0.0.12 le matin sont normales : c'est l'adresse du bureau."
+      ],
+      "hints": [
+        "Dans le journal, 'Failed' veut dire raté et 'Accepted' veut dire réussi. Cherche les réussites.",
+        "La commande 'grep <mot> <fichier>' affiche seulement les lignes qui contiennent ce mot.",
+        "Tape exactement :  grep Accepted auth.log  puis regarde la ligne de 02:16 et son adresse IP."
+      ],
+      "doneWhen": {
+        "type": "grepFound",
+        "file": "auth.log",
+        "mustContain": [
+          "Accepted",
+          "185.220.101.47"
+        ]
+      },
+      "impliedByLater": true
+    },
+    {
+      "title": "Change le mot de passe de Karim",
+      "instruction": "Tape  passwd karim  puis invente un mot de passe fort.",
+      "explanation": [
+        "[OK] Le mot de passe est changé : l'attaquant ne peut plus utiliser l'ancien.",
+        "     Mais il est toujours dehors et peut recommencer à deviner. Il faut le bloquer."
+      ],
+      "hints": [
+        "L'attaquant connaît le mot de passe de Karim. Il faut le remplacer par un nouveau.",
+        "La commande est 'passwd' suivie du nom d'utilisateur. Le mot de passe doit avoir 10 caractères ou plus, une majuscule, une minuscule, un chiffre et un symbole.",
+        "Tape  passwd karim , puis par exemple  Soleil-Bleu-42!  deux fois. Ce que tu tapes est caché par des *, c'est normal."
+      ],
+      "doneWhen": {
+        "type": "objective",
+        "objective": "password"
+      },
+      "impliedByLater": false
+    },
+    {
+      "title": "Bloque l'attaquant",
+      "instruction": "Tape  ufw deny  suivi de l'adresse IP de l'attaquant (trouvée à l'étape 3).",
+      "explanation": [],
+      "hints": [
+        "Même avec un nouveau mot de passe, l'attaquant peut continuer d'essayer. Il faut lui fermer la porte.",
+        "Le pare-feu (en anglais : firewall) s'appelle 'ufw'. 'ufw deny <IP>' bloque une adresse.",
+        "Tape exactement :  ufw deny 185.220.101.47"
+      ],
+      "doneWhen": {
+        "type": "objective",
+        "objective": "firewall"
+      },
+      "impliedByLater": false
+    }
+  ],
+  "lesson": [
+    "FICHE DE COURS - L'attaque par force brute (OWASP A07)",
+    "- Ce qui s'est passé : un programme a essayé des dizaines de mots de passe en 2 minutes.",
+    "- Pourquoi ça a marché : 'karim2024' = prénom + année. C'est un des premiers essais",
+    "  de tous les dictionnaires de mots de passe.",
+    "- Erreur bonus : le mot de passe était écrit en clair dans notes.txt.",
+    "- Comment se protéger :",
+    "    1. Un mot de passe long, unique, sans info personnelle.",
+    "    2. Bloquer automatiquement les IP qui échouent trop souvent (outil : fail2ban).",
+    "    3. Activer la double authentification (MFA) : un code en plus sur le téléphone."
+  ],
+  "reward": 500,
+  "timeLimitMinutes": 0,
+  "signature": "Karim",
+  "quiz": [
+    {
+      "question": "Dans auth.log, beaucoup de 'Failed password' en quelques secondes depuis la même IP, c'est :",
+      "choices": [
+        "une panne du serveur",
+        "une attaque par force brute",
+        "un utilisateur qui a oublié son mot de passe"
+      ],
+      "answer": 1,
+      "explanation": "Des dizaines d'essais en 2 minutes = un programme qui devine les mots de passe."
+    },
+    {
+      "question": "Lequel est le mot de passe le plus solide ?",
+      "choices": [
+        "karim2024",
+        "Karim!",
+        "Soleil-Bleu-42!"
+      ],
+      "answer": 2,
+      "explanation": "Long, avec majuscules, chiffres, symboles, et sans info personnelle."
+    },
+    {
+      "question": "Qu'est-ce qui bloque l'attaquant même s'il vole un mot de passe ?",
+      "choices": [
+        "la MFA (double authentification)",
+        "changer le fond d'écran",
+        "supprimer auth.log"
+      ],
+      "answer": 0,
+      "explanation": "Avec la MFA, il faut aussi un code sur le téléphone de la victime."
+    }
+  ]
+}
