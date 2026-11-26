@@ -24,6 +24,8 @@ namespace PatchRoom.Core
         bool blockedLastFrame;
         bool showHelp, showSettings;
         bool titleMode, hasSave;
+        TitleCamera titleCam;
+        Texture2D sidePanel;
         Texture2D logo;
 
         /// <summary>Après "Nouvelle partie", le jeu redémarre : on ne remontre pas l'écran titre.</summary>
@@ -88,6 +90,7 @@ namespace PatchRoom.Core
             showSettings = false;
             confirmNewGame = false;
             if (!value) titleMode = false;
+            if (!titleMode && titleCam != null) { titleCam.End(); titleCam = null; ShowHud(true); }
 
             if (player != null)
             {
@@ -233,18 +236,47 @@ namespace PatchRoom.Core
             return delta != 0;
         }
 
+        void ShowHud(bool on)
+        {
+            if (interaction == null) return;
+            if (interaction.needs != null) interaction.needs.ShowHud = on;
+            if (interaction.day != null) interaction.day.ShowHud = on;
+        }
+
         void DrawTitle()
         {
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), titleBg);
-            float cx = Screen.width / 2f, bw = 340, bh = 48, gap = 14;
+            // Derrière le menu : la pièce, filmée par une caméra qui se balance devant le bureau
+            if (titleCam == null && Event.current.type == EventType.Layout)
+            {
+                titleCam = TitleCamera.Begin();
+                if (titleCam != null) ShowHud(false);
+            }
+            if (titleCam != null)
+            {
+                if (sidePanel == null)
+                {
+                    sidePanel = new Texture2D(256, 1) { wrapMode = TextureWrapMode.Clamp };
+                    for (int i = 0; i < 256; i++)
+                    {
+                        float k = i / 255f;
+                        sidePanel.SetPixel(i, 0, new Color(0.01f, 0.03f, 0.07f, Mathf.Lerp(0.94f, 0f, Mathf.SmoothStep(0.35f, 1f, k))));
+                    }
+                    sidePanel.Apply();
+                }
+                GUI.DrawTexture(new Rect(0, 0, Screen.width * 0.62f, Screen.height), sidePanel);
+            }
+            else GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), titleBg);
+
+            float bw = 340, bh = 48, gap = 14;
+            float cx = titleCam != null ? Mathf.Max(bw / 2f + 40f, Screen.width * 0.22f) : Screen.width / 2f;
             float y = Screen.height * 0.10f;
             // Le logo du jeu (bouclier + terminal) ; l'icône dessinée par code si l'image manque
             if (logo == null) logo = Resources.Load<Texture2D>("Branding/PatchRoom_Icon");
             float ls = Mathf.Clamp(Screen.height * 0.2f, 110f, 180f);
             GUI.DrawTexture(new Rect(cx - ls / 2f, y, ls, ls), logo != null ? logo : IconFactory.App("terminal"), ScaleMode.ScaleToFit);
             y += ls + 10;
-            GUI.Label(new Rect(0, y, Screen.width, 70), "PATCH ROOM", bigTitle); y += 70;
-            GUI.Label(new Rect(0, y, Screen.width, 30), Loc.T("Simulateur d'analyste en cybersécurité"), subtitle); y += 56;
+            GUI.Label(new Rect(cx - 320, y, 640, 70), "PATCH ROOM", bigTitle); y += 70;
+            GUI.Label(new Rect(cx - 320, y, 640, 30), Loc.T("Simulateur d'analyste en cybersécurité"), subtitle); y += 56;
 
             float x = cx - bw / 2f;
             if (UIButton.Draw(new Rect(x, y, bw, bh), hasSave ? Loc.T("Continuer") : Loc.T("Jouer"), button)) SetPaused(false);
@@ -280,7 +312,7 @@ namespace PatchRoom.Core
                 Application.Quit();
 #endif
             }
-            GUI.Label(new Rect(0, Screen.height - 34, Screen.width, 24), "v0.2", subtitle);
+            GUI.Label(new Rect(cx - 160, Screen.height - 34, 320, 24), "v0.5", subtitle);
         }
 
         void DrawHelp(float x, ref float y, float w)

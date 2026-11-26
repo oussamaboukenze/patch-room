@@ -85,6 +85,7 @@ namespace PatchRoom.World
 
             IsOutside = true;
             sun.enabled = true;
+            if (sky != null) sky.gameObject.SetActive(true);
             Teleport(Origin + new Vector3(0f, 0.05f, -1.4f), 180f);   // dos à l'immeuble, face à la rue
             UpdateLighting();
             Sfx.Play("door", 0.7f);
@@ -97,6 +98,7 @@ namespace PatchRoom.World
             if (!IsOutside) return;
             IsOutside = false;
             sun.enabled = false;
+            if (sky != null) sky.gameObject.SetActive(false);
             RenderSettings.ambientSkyColor = savedSky;
             RenderSettings.ambientEquatorColor = savedEquator;
             RenderSettings.ambientGroundColor = savedGround;
@@ -145,6 +147,7 @@ namespace PatchRoom.World
             if (cam != null) { savedClear = cam.clearFlags; savedBackground = cam.backgroundColor; }
             IsOutside = true;
             sun.enabled = true;
+            if (sky != null) sky.gameObject.SetActive(true);
             UpdateLighting();
         }
 
@@ -195,11 +198,16 @@ namespace PatchRoom.World
             var skyDay = new Color(0.52f, 0.72f, 0.95f);
             var skyNight = new Color(0.02f, 0.03f, 0.08f);
             var skyDusk = new Color(0.95f, 0.52f, 0.32f);
-            var sky = Color.Lerp(Color.Lerp(skyNight, skyDay, day), skyDusk, dusk * 0.6f);
+            var skyColor = Color.Lerp(Color.Lerp(skyNight, skyDay, day), skyDusk, dusk * 0.6f);
+            if (sky != null && cam != null)
+            {
+                sky.Follow(cam.transform, day, dusk * 0.85f, sun.transform.forward);
+                skyColor = sky.Horizon;   // le brouillard prend la couleur du bas du ciel
+            }
             if (cam != null)
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = sky;
+                cam.backgroundColor = skyColor;
             }
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.08f, 0.09f, 0.14f), new Color(0.55f, 0.6f, 0.7f), day);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.06f, 0.06f, 0.08f), new Color(0.45f, 0.45f, 0.45f), day);
@@ -208,7 +216,7 @@ namespace PatchRoom.World
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogStartDistance = 28f;
             RenderSettings.fogEndDistance = 110f;
-            RenderSettings.fogColor = sky;
+            RenderSettings.fogColor = skyColor;
 
             bool lampsOn = day < 0.6f;
             foreach (var l in streetLights) l.enabled = lampsOn;
@@ -252,6 +260,7 @@ namespace PatchRoom.World
         readonly List<Renderer>[] trafficLamps = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         Material[] trafficOn, trafficOff;
         [System.NonSerialized] public Npc cashier;
+        SkyDome sky;
 
         /// <summary>Une étiquette de prix en rayon (change avec les promos du jour).</summary>
         class PriceTagView { public FoodItem food; public Renderer tag; public GameObject flag; }
@@ -289,6 +298,9 @@ namespace PatchRoom.World
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
             sun.enabled = false;
+
+            sky = SkyDome.Create(root);   // vrai ciel : nuages, coucher de soleil, étoiles
+            sky.gameObject.SetActive(IsOutside);
 
             lampGlow = new Material(Mat(new Color(1f, 0.95f, 0.85f), 0.8f, Color.black));
             lampGlow.EnableKeyword("_EMISSION");

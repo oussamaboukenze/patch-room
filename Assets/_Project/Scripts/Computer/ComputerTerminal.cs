@@ -19,6 +19,11 @@ namespace PatchRoom.Computer
         public Material screenOn, screenOff, ledOn, ledOff;
         public float watts = 200f;                // PC + écran
 
+        // Autres écrans / lumières du setup qui s'allument avec le PC (écran des logs, barre lumineuse)
+        public Renderer[] extraScreens = new Renderer[0];
+        public Material[] extraOn = new Material[0];
+        public Material extraOff;
+
         public bool Powered { get; private set; }
         float bootUntil;
 
@@ -41,6 +46,9 @@ namespace PatchRoom.Computer
             foreach (var l in glows) if (l != null) l.enabled = on;
             foreach (var r in ledRenderers)
                 if (r != null && ledOn != null && ledOff != null) r.sharedMaterial = on ? ledOn : ledOff;
+            for (int i = 0; i < extraScreens.Length; i++)
+                if (extraScreens[i] != null && i < extraOn.Length && extraOff != null)
+                    extraScreens[i].sharedMaterial = on ? extraOn[i] : extraOff;
         }
     }
 }
