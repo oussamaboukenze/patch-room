@@ -42,6 +42,16 @@ namespace PatchRoom.EditorTools
             BuildWindows();
         }
 
+        const string IconPath = "Assets/_Project/Resources/Branding/PatchRoom_Icon.png";
+
+        /// <summary>L'icône du jeu (fichier .exe, barre des tâches) = le bouclier Patch Room.</summary>
+        static void SetGameIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if (icon == null) { Debug.LogWarning("[PatchRoom] Icône introuvable : " + IconPath); return; }
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+        }
+
         [MenuItem("PatchRoom/Build Windows (.exe)")]
         public static void BuildWindows()
         {
@@ -52,6 +62,7 @@ namespace PatchRoom.EditorTools
             }
 
             ShaderRefs.EnsureMaterials();   // shaders URP inclus dans le build
+            SetGameIcon();
             Directory.CreateDirectory(OutputDir);
             var options = new BuildPlayerOptions
             {

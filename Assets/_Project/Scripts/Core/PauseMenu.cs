@@ -24,6 +24,7 @@ namespace PatchRoom.Core
         bool blockedLastFrame;
         bool showHelp, showSettings;
         bool titleMode, hasSave;
+        Texture2D logo;
 
         /// <summary>Après "Nouvelle partie", le jeu redémarre : on ne remontre pas l'écran titre.</summary>
         public static bool SkipNextTitle;
@@ -236,9 +237,12 @@ namespace PatchRoom.Core
         {
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), titleBg);
             float cx = Screen.width / 2f, bw = 340, bh = 48, gap = 14;
-            float y = Screen.height * 0.16f;
-            GUI.DrawTexture(new Rect(cx - 48, y, 96, 96), IconFactory.App("terminal"), ScaleMode.ScaleToFit);
-            y += 108;
+            float y = Screen.height * 0.10f;
+            // Le logo du jeu (bouclier + terminal) ; l'icône dessinée par code si l'image manque
+            if (logo == null) logo = Resources.Load<Texture2D>("Branding/PatchRoom_Icon");
+            float ls = Mathf.Clamp(Screen.height * 0.2f, 110f, 180f);
+            GUI.DrawTexture(new Rect(cx - ls / 2f, y, ls, ls), logo != null ? logo : IconFactory.App("terminal"), ScaleMode.ScaleToFit);
+            y += ls + 10;
             GUI.Label(new Rect(0, y, Screen.width, 70), "PATCH ROOM", bigTitle); y += 70;
             GUI.Label(new Rect(0, y, Screen.width, 30), Loc.T("Simulateur d'analyste en cybersécurité"), subtitle); y += 56;
 
