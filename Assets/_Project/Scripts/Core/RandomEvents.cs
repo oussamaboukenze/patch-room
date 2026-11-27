@@ -72,7 +72,7 @@ namespace PatchRoom.Core
             if (running != Kind.None) Stop();   // nouvelle journée : tout revient
             plannedDay = d;
             planned = Kind.None;
-            if (d <= 2 || rng.NextDouble() > 0.4) return;
+            if (d <= 2 || !state.CanWork || rng.NextDouble() > 0.4) return;   // pas d'imprévu pendant la formation
             double r = rng.NextDouble();
             planned = r < 0.35 ? Kind.PowerCut : r < 0.7 ? Kind.InternetDown : Kind.Attack;
             plannedAt = Mathf.Lerp(9f * 60f, 17f * 60f, (float)rng.NextDouble());

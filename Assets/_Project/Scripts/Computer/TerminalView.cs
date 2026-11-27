@@ -10,17 +10,21 @@ namespace PatchRoom.Computer
     /// </summary>
     public class TerminalView : MonoBehaviour
     {
-        public TerminalShell Shell { get; set; }
+        /// <summary>Ce qui tourne dans le terminal : une mission (TerminalShell) ou la formation Linux.</summary>
+        public IConsoleSession Shell { get; set; }
         public Mission Mission { get; set; }
 
         /// <summary>Texte affiché à droite de la barre des objectifs (ex. le chrono de la mission).</summary>
         public System.Func<string> StatusText { get; set; }
 
+        /// <summary>Texte affiché quand rien ne tourne dans le terminal.</summary>
+        public string EmptyText { get; set; }
+
         float focusedSince;
         string input = "";
         int historyIndex = -1;
         int scrollOffset;
-        TerminalShell lastShell;
+        IConsoleSession lastShell;
 
         Font font;
         int fontSize;
@@ -207,10 +211,10 @@ namespace PatchRoom.Computer
             float lineHeight = fontSize * 1.35f;
 
             GUI.DrawTexture(area, background);
-            if (Shell == null || Mission == null)
+            if (Shell == null)
             {
                 GUI.Label(new Rect(area.x + pad, area.y + pad, area.width - 2 * pad, lineHeight * 3),
-                    "Aucun ticket sélectionné.\nOuvre Mail et clique sur 'Travailler sur ce ticket'.", titleStyle);
+                    EmptyText ?? "Aucun ticket sélectionné.\nOuvre Mail et clique sur 'Travailler sur ce ticket'.", titleStyle);
                 return;
             }
 
@@ -223,13 +227,11 @@ namespace PatchRoom.Computer
             GUI.BeginGroup(new Rect(area.x, barY, area.width - statusWidth, lineHeight + 8));
             float x = pad;
             barY -= barY;   // coordonnées locales dans le groupe
-            x = DrawInline(x, barY + 4, lineHeight, $"OBJECTIFS #{Mission.Id} :", titleStyle);
-            foreach (var objective in Mission.Objectives)
-                x = DrawInline(x, barY + 4, lineHeight,
-                    (objective.IsDone || Mission.Archived ? "[x] " : "[ ] ") + objective.Label,
-                    objective.IsDone || Mission.Archived ? okStyle : textStyle);
-            if (Mission.IsComplete)
-                DrawInline(x, barY + 4, lineHeight, "MISSION RÉUSSIE", titleStyle);
+            x = DrawInline(x, barY + 4, lineHeight, Shell.HeaderTitle, titleStyle);
+            foreach (var item in Shell.HeaderItems)
+                x = DrawInline(x, barY + 4, lineHeight, (item.Value ? "[x] " : "[ ] ") + item.Key, item.Value ? okStyle : textStyle);
+            if (Shell.HeaderDone != null)
+                DrawInline(x, barY + 4, lineHeight, Shell.HeaderDone, titleStyle);
             GUI.EndGroup();
             barY = area.y;
 
@@ -244,14 +246,9 @@ namespace PatchRoom.Computer
 
             // Guide pour débutants
             float top = barY + lineHeight + 8;
-            var guide = Shell.Guide;
-            if (guide.Enabled || Shell.QuizActive)
+            string stepLabel = Shell.GuideText;
+            if (stepLabel != null)
             {
-                string stepLabel = Shell.QuizActive
-                    ? $"RAPPORT AU CLIENT - question {Shell.QuizProgress} : tape la lettre de ta réponse (a, b ou c) puis Entrée."
-                    : !guide.IsFinished && !Mission.IsComplete
-                    ? $"PROCHAINE ÉTAPE {guide.CurrentStep + 1}/{guide.StepCount} - {guide.CurrentTitle} :  {guide.CurrentInstruction}     (bloqué ? tape  indice)"
-                    : "TERMINÉ - Bravo ! Lis la fiche de cours. Tape  lexique  pour apprendre d'autres mots.";
 
                 float guideWidth = area.width - 2 * pad;
                 float guideHeight = guideStyle.CalcHeight(new GUIContent(stepLabel), guideWidth) + 12;

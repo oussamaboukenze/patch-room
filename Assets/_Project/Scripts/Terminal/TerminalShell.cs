@@ -12,7 +12,7 @@ namespace PatchRoom.Terminal
     /// Pensé pour les débutants : aide détaillée, lexique, indices, guide pas à pas,
     /// et suggestion quand une commande est mal tapée.
     /// </summary>
-    public class TerminalShell
+    public class TerminalShell : IConsoleSession
     {
         const int MaxLines = 500;
 
@@ -49,6 +49,27 @@ namespace PatchRoom.Terminal
         }
 
         public event Action MissionCompleted;
+
+        // ---------- Affichage (barre des objectifs et barre jaune) ----------
+
+        public string HeaderTitle => $"OBJECTIFS #{mission.Id} :";
+
+        public IReadOnlyList<KeyValuePair<string, bool>> HeaderItems =>
+            mission.Objectives.Select(o => new KeyValuePair<string, bool>(o.Label, o.IsDone || mission.Archived)).ToList();
+
+        public string HeaderDone => mission.IsComplete ? "MISSION RÉUSSIE" : null;
+
+        public string GuideText
+        {
+            get
+            {
+                if (!Guide.Enabled && !QuizActive) return null;
+                if (QuizActive) return $"RAPPORT AU CLIENT - question {QuizProgress} : tape la lettre de ta réponse (a, b ou c) puis Entrée.";
+                return !Guide.IsFinished && !mission.IsComplete
+                    ? $"PROCHAINE ÉTAPE {Guide.CurrentStep + 1}/{Guide.StepCount} - {Guide.CurrentTitle} :  {Guide.CurrentInstruction}     (bloqué ? tape  indice)"
+                    : "TERMINÉ - Bravo ! Lis la fiche de cours. Tape  lexique  pour apprendre d'autres mots.";
+            }
+        }
 
         /// <summary>Fin du rapport : (bonnes réponses, nombre de questions).</summary>
         public event Action<int, int> QuizFinished;

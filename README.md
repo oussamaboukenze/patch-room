@@ -214,3 +214,14 @@ Assets/ThirdParty/ assets externes (ne jamais modifier)
   Les LED (bande, clavier, casque) font lentement le tour des couleurs. L'écran principal montre le bureau du PC vu de la pièce.
 - Écran titre cinématique : la caméra se balance devant le bureau, le menu est à gauche sur un dégradé.
 - Vrai ciel dehors : nuages, dégradé qui suit l'heure (bleu le jour, orange et rose au coucher, nuit étoilée), soleil et lune.
+
+
+## Formation Linux (v0.6)
+- Nouvelle partie : avant le premier client, formation obligatoire dans l'appli PC **Formation** (icône manchot, en haut à gauche).
+- 6 modules (cours + exercices vérifiés automatiquement) dans un vrai mini-Linux : dossiers (pwd, ls, cd, mkdir, touch, cp, mv, rm),
+  logs (cat, head, tail, grep, wc, pipes |, redirections > et >>), programmes (ps, top, kill, crontab), droits (whoami, sudo, chmod),
+  réseau (netstat, ufw, last). Commandes : cours, exercice, indice, reponse, man.
+- Examen final : un serveur piraté avec des valeurs au hasard, 10 tâches sans indice, 8 réussies pour valider.
+  Ensuite les clients écrivent (3 clients le jour même s'il reste du temps, sinon le lendemain).
+- Anciennes sauvegardes : la formation est optionnelle (le travail n'est pas bloqué).
+- Test automatique : `bash Tools/tests/run_training_test.sh` (joue toutes les solutions et l'examen).

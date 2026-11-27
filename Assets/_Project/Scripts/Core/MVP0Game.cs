@@ -170,6 +170,8 @@ namespace PatchRoom.Core
             if (!loaded)
             {
                 AddStartingEmails(mail);
+                // Nouvelle partie : la formation Linux d'abord (le chef l'explique dans le dernier email)
+                mail.Add("chef@patchroom.ma", Loc.Raw("Avant tout : ta formation Linux"), Loc.Raw(TrainingMailFr));
                 missions.StartDay(day.Day);
             }
             else
@@ -291,6 +293,16 @@ namespace PatchRoom.Core
 
             mail.Add("rh@patchroom.ma", Loc.Raw("Bienvenue dans l'équipe Patch Room !"), Loc.Raw(WelcomeBodyFr));
         }
+
+        /// <summary>Email du chef au début d'une nouvelle partie : la formation Linux d'abord.</summary>
+        public const string TrainingMailFr =
+                "Bonjour et bienvenue !\n\nAvant de te confier des clients, tu dois connaître les commandes Linux.\n\n" +
+                "Sur le bureau du PC, ouvre l'icône FORMATION (en haut à gauche) :\n" +
+                "- 6 petits modules : se repérer, fichiers, logs, programmes, droits, réseau ;\n" +
+                "- dans chaque module, un cours puis des exercices dans un terminal d'entraînement ;\n" +
+                "- à la fin, un examen pratique : 8 tâches réussies sur 10.\n\n" +
+                "Ensuite seulement, les clients pourront t'écrire. Tu as toute la journée, prends ton temps.\n\n" +
+                "Ton chef, M. Chraibi";
 
         /// <summary>Texte d'origine (français) de l'email de bienvenue : la traduction est dans LocTable.</summary>
         public const string WelcomeBodyFr =

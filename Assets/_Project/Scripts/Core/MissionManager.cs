@@ -122,8 +122,25 @@ namespace PatchRoom.Core
             int count = dayNumber == 1 ? 3
                       : weekend ? 1 + rng.Next(2)
                       : Mathf.Clamp(3 + state.reputation / 30 + rng.Next(3) + state.certs.Count, 3, 8);   // chaque certification attire des clients
+            if (!state.CanWork) { Pending.Clear(); return; }   // pas de client avant la formation Linux
             ScheduleArrivals(count, dayNumber);
             CheckArrivals();   // ceux qui écrivent dès 8:00
+        }
+
+        /// <summary>
+        /// Formation Linux validée : les premiers clients écrivent aujourd'hui s'il reste assez de temps
+        /// (3 clients entre maintenant et 18:00), sinon demain matin.
+        /// </summary>
+        public bool StartAfterTraining()
+        {
+            if (day == null || day.Minutes > WorkEnd - 90f) return false;
+            Pending.Clear();
+            float now = day.Minutes;
+            Pending.Add(now + 3f);
+            Pending.Add(Mathf.Lerp(now + 40f, WorkEnd - 30f, 0.35f + (float)rng.NextDouble() * 0.2f));
+            Pending.Add(Mathf.Lerp(now + 60f, WorkEnd - 15f, 0.7f + (float)rng.NextDouble() * 0.3f));
+            Pending.Sort();
+            return true;
         }
 
         /// <summary>
@@ -415,6 +432,8 @@ namespace PatchRoom.Core
                 int open = Today.Count(t => t.Open), done = Today.Count(t => t.done);
                 var toCash = Today.FirstOrDefault(t => t.ToCash);
                 // Textes traduits (Loc.R) : ils sont mis en forme au moment de l'affichage
+                if (!state.CanWork)
+                    return Loc.R("Formation Linux : module {0}/6. Au PC, ouvre l'icône Formation (pas de clients avant l'examen).", Mathf.Min(6, state.trainingModule + 1));
                 if (toCash != null) return Loc.R("Ticket #{0:000} réglé ! Au PC : Mail > 'Encaisser {1} DH'", toCash.number, toCash.reward);
                 if (Shell != null && Shell.QuizActive) return Loc.R("Ticket #{0:000} réglé ! Finis le RAPPORT au PC (bonus)", ActiveTicket.number);
                 if (open == 0 && MoreToCome)

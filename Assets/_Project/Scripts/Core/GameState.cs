@@ -99,6 +99,14 @@ namespace PatchRoom.Core
         public readonly List<string> certs = new List<string>();
         public int lastExamDay;
 
+        // Formation Linux : obligatoire avant le premier client dans une nouvelle partie (optionnelle dans les anciennes)
+        public bool trainingRequired = true;
+        public bool linuxCertified;
+        public int trainingModule;        // modules déjà terminés (0 à 6)
+
+        /// <summary>Les clients peuvent écrire seulement si la formation est validée (ou pas obligatoire).</summary>
+        public bool CanWork => !trainingRequired || linuxCertified;
+
         public bool HasCert(string id) => certs.Contains(id);
 
         /// <summary>Crédit en cours (null = aucun).</summary>

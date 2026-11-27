@@ -2185,6 +2185,58 @@ namespace PatchRoom.Core
                 "Mobile data (hotspot)",
                 "Datos móviles (compartir conexión)",
                 "باقة إنترنت الهاتف (مشاركة الاتصال)");
+            Add("Formation",
+                "Training",
+                "Formación",
+                "التكوين");
+            Add("Formation Linux - les commandes de base",
+                "Linux training - the basic commands",
+                "Formación Linux - los comandos básicos",
+                "تكوين لينكس - الأوامر الأساسية");
+            Add("Formation Linux : module {0}/6. Au PC, ouvre l'icône Formation (pas de clients avant l'examen).",
+                "Linux training: module {0}/6. On the PC, open the Training icon (no clients before the exam).",
+                "Formación Linux: módulo {0}/6. En el PC, abre el icono Formación (no hay clientes antes del examen).",
+                "تكوين لينكس: الوحدة {0}/6. في الحاسوب، افتح أيقونة التكوين (لا زبائن قبل الامتحان).");
+            Add("Pas encore de client : termine d'abord la FORMATION LINUX (icône Formation, en haut à gauche du bureau).",
+                "No clients yet: finish the LINUX TRAINING first (Training icon, top left of the desktop).",
+                "Todavía no hay clientes: termina primero la FORMACIÓN LINUX (icono Formación, arriba a la izquierda).",
+                "لا زبائن بعد: أكمل أولا تكوين لينكس (أيقونة التكوين، أعلى يسار سطح المكتب).");
+            Add("Formation Linux validée ({0}/{1}) : au travail !",
+                "Linux training passed ({0}/{1}): get to work!",
+                "Formación Linux aprobada ({0}/{1}): ¡a trabajar!",
+                "تم اجتياز تكوين لينكس ({0}/{1}): إلى العمل!");
+            Add("Bravo !\n\nTu as réussi l'examen Linux avec {0}/{1}. Tu es maintenant prêt pour les vrais clients.\n\n",
+                "Well done!\n\nYou passed the Linux exam with {0}/{1}. You are now ready for real clients.\n\n",
+                "¡Bravo!\n\nHas aprobado el examen de Linux con {0}/{1}. Ya estás listo para clientes reales.\n\n",
+                "برافو!\n\nنجحت في امتحان لينكس بنتيجة {0}/{1}. أنت الآن جاهز للزبائن الحقيقيين.\n\n");
+            Add("Les premiers clients vont t'écrire aujourd'hui : surveille ton téléphone et Mail.\n",
+                "The first clients will write to you today: keep an eye on your phone and Mail.\n",
+                "Los primeros clientes te escribirán hoy: vigila tu teléfono y el Correo.\n",
+                "سيراسلك أول الزبائن اليوم: راقب هاتفك والبريد.\n");
+            Add("Il est tard : les premiers clients t'écriront demain matin, à partir de 8:00.\n",
+                "It's late: the first clients will write tomorrow morning, from 8:00.\n",
+                "Es tarde: los primeros clientes te escribirán mañana a partir de las 8:00.\n",
+                "الوقت متأخر: سيراسلك أول الزبائن غدا صباحا، ابتداء من 8:00.\n");
+            Add("Chaque client explique son problème avec ses mots. À toi de trouver ce qui se passe, dans le Terminal.\n\nRéputation +5.\n\nTon chef, M. Chraibi",
+                "Each client explains the problem in their own words. It's up to you to find what's going on, in the Terminal.\n\nReputation +5.\n\nYour boss, Mr. Chraibi",
+                "Cada cliente explica su problema con sus palabras. Te toca descubrir qué pasa, en el Terminal.\n\nReputación +5.\n\nTu jefe, el Sr. Chraibi",
+                "كل زبون يشرح مشكلته بكلماته. عليك أن تكتشف ما يحدث، في الطرفية.\n\nالسمعة +5.\n\nمديرك، السيد الشرايبي");
+            Add("Formation validée ! Les premiers clients arrivent aujourd'hui.",
+                "Training passed! The first clients arrive today.",
+                "¡Formación aprobada! Los primeros clientes llegan hoy.",
+                "تم اجتياز التكوين! أول الزبائن يصلون اليوم.");
+            Add("Formation validée ! Les premiers clients arrivent demain à 8:00.",
+                "Training passed! The first clients arrive tomorrow at 8:00.",
+                "¡Formación aprobada! Los primeros clientes llegan mañana a las 8:00.",
+                "تم اجتياز التكوين! أول الزبائن يصلون غدا على 8:00.");
+            Add("Avant tout : ta formation Linux",
+                "First of all: your Linux training",
+                "Antes que nada: tu formación Linux",
+                "قبل كل شيء: تكوينك في لينكس");
+            Add("Bonjour et bienvenue !\n\nAvant de te confier des clients, tu dois connaître les commandes Linux.\n\nSur le bureau du PC, ouvre l'icône FORMATION (en haut à gauche) :\n- 6 petits modules : se repérer, fichiers, logs, programmes, droits, réseau ;\n- dans chaque module, un cours puis des exercices dans un terminal d'entraînement ;\n- à la fin, un examen pratique : 8 tâches réussies sur 10.\n\nEnsuite seulement, les clients pourront t'écrire. Tu as toute la journée, prends ton temps.\n\nTon chef, M. Chraibi",
+                "Hello and welcome!\n\nBefore we give you clients, you need to know the Linux commands.\n\nOn the PC desktop, open the TRAINING icon (top left):\n- 6 short modules: finding your way, files, logs, programs, permissions, network;\n- in each module, a lesson then exercises in a practice terminal;\n- at the end, a practical exam: 8 tasks out of 10.\n\nOnly then can clients write to you. You have all day, take your time.\n\nYour boss, Mr. Chraibi",
+                "¡Hola y bienvenido!\n\nAntes de confiarte clientes, debes conocer los comandos de Linux.\n\nEn el escritorio del PC, abre el icono FORMACIÓN (arriba a la izquierda):\n- 6 módulos cortos: orientarse, archivos, logs, programas, permisos, red;\n- en cada módulo, una lección y luego ejercicios en un terminal de práctica;\n- al final, un examen práctico: 8 tareas de 10.\n\nSolo entonces los clientes podrán escribirte. Tienes todo el día, tómate tu tiempo.\n\nTu jefe, el Sr. Chraibi",
+                "مرحبا وأهلا بك!\n\nقبل أن نكلفك بزبائن، يجب أن تعرف أوامر لينكس.\n\nفي سطح مكتب الحاسوب، افتح أيقونة التكوين (أعلى اليسار):\n- 6 وحدات قصيرة: التنقل، الملفات، السجلات، البرامج، الصلاحيات، الشبكة؛\n- في كل وحدة، درس ثم تمارين في طرفية تدريب؛\n- في النهاية، امتحان تطبيقي: 8 مهام من 10.\n\nبعد ذلك فقط يمكن للزبائن مراسلتك. لديك اليوم كله، خذ وقتك.\n\nمديرك، السيد الشرايبي");
             Add(MVP0Game.WelcomeBodyFr,
                 "Hi and welcome!\n\nYou now work as a cybersecurity analyst, from your own place.\n\nHOW IT WORKS:\n1. Clients send you their problems by email (here, in Mail).\n2. Open the TERMINAL (>_ icon on the desktop) to connect to their server and fix it.\n3. When it's solved, you get paid: check the Bank app.\n4. With your money, buy tools in the PatchStore, or groceries with your phone (T key).\n\nDon't forget to eat, drink, sleep and shower: a tired analyst makes mistakes!\n\nAlso watch out for emails with links: it's up to YOU to spot the traps.\nFor each email with a link: 'Report phishing' (bonus if it's a trap) or 'Open the link'.\n\nFeeling confident? Turn on EXPERT MODE in the pause menu (Esc): no guide, but +30% pay.\n\nYOUR WORK DAY: from 8:00 to 18:00. Clients write at any time (you get an SMS):\nsometimes 3 in the same hour, sometimes nothing for 2 hours. Each ticket has its PAY and its DEADLINE.\nIn Mail, click 'Work on this ticket', then open the Terminal. From 18:00, go to sleep to move to the next day.\nYou start in a small room (rent 1200 DH / month). With the Immo app, you can move to a studio, then an apartment.\nElectricity is paid every month with the rent: turn off the lights (switches near the doors) and the PC when you don't use them.\nYour progress is saved automatically (phone > Settings).\n\nNote: missions and the terminal are in French for now.\n\nThe HR team",
                 "¡Hola y bienvenido!\n\nAhora trabajas como analista de ciberseguridad desde tu casa.\n\nCÓMO FUNCIONA:\n1. Los clientes te envían sus problemas por correo (aquí, en Correo).\n2. Abre el TERMINAL (icono >_ del escritorio) para conectarte a su servidor y repararlo.\n3. Cuando está resuelto, cobras: mira la app Banco.\n4. Con tu dinero, compra herramientas en el PatchStore, o comida con tu teléfono (tecla T).\n\nNo olvides comer, beber, dormir y ducharte: ¡un analista cansado comete errores!\n\nCuidado también con los correos con enlaces: TÚ tienes que detectar las trampas.\nPara cada correo con enlace: 'Denunciar phishing' (bonus si es una trampa) o 'Abrir el enlace'.\n\n¿Te sientes cómodo? Activa el MODO EXPERTO en el menú de pausa (Esc): sin guía, pero +30 % de pago.\n\nTU JORNADA LABORAL: de 8:00 a 18:00. Los clientes escriben en cualquier momento (recibes un SMS):\na veces 3 en la misma hora, a veces nada durante 2 horas. Cada ticket tiene su PAGO y su HORA LÍMITE.\nEn Correo, pulsa 'Trabajar en este ticket' y abre el Terminal. Desde las 18:00, ve a dormir para pasar al día siguiente.\nEmpiezas en una pequeña habitación (alquiler 1200 DH / mes). Con la app Immo podrás mudarte a un estudio y luego a un apartamento.\nLa electricidad se paga cada mes con el alquiler: apaga las luces (interruptores junto a las puertas) y el PC cuando no los uses.\nTu progreso se guarda automáticamente (teléfono > Ajustes).\n\nNota: por ahora, las misiones y el terminal están en francés.\n\nEl equipo de RR. HH.",

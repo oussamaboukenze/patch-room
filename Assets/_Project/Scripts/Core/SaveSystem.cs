@@ -33,6 +33,8 @@ namespace PatchRoom.Core
         public List<string> ownedTools = new List<string>();
         public List<string> certsBought = new List<string>(), certs = new List<string>();
         public int lastExamDay;
+        public bool trainingRequired, linuxCertified;   // anciennes sauvegardes : false = formation optionnelle
+        public int trainingModule;
 
         public int missionIndex;
         public bool missionActive;
@@ -126,6 +128,9 @@ namespace PatchRoom.Core
                     certsBought = new List<string>(state.certsBought),
                     certs = new List<string>(state.certs),
                     lastExamDay = state.lastExamDay,
+                    trainingRequired = state.trainingRequired,
+                    linuxCertified = state.linuxCertified,
+                    trainingModule = state.trainingModule,
                     missionsCompleted = missions.Completed,
                     hunger = needs.hunger,
                     thirst = needs.thirst,
@@ -203,6 +208,9 @@ namespace PatchRoom.Core
             Replace(state.certsBought, d.certsBought);
             Replace(state.certs, d.certs);
             state.lastExamDay = d.lastExamDay;
+            state.trainingRequired = d.trainingRequired;
+            state.linuxCertified = d.linuxCertified;
+            state.trainingModule = d.trainingModule;
 
             // Le logement d'abord (le frigo, l'armoire et la position du joueur en dépendent)
             var tier = d.version >= 2 ? (HomeTier)Mathf.Clamp(d.homeTier, 0, 2) : HomeTier.Studio;

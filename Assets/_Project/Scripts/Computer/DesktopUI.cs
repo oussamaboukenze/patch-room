@@ -26,7 +26,7 @@ namespace PatchRoom.Computer
         /// <summary>Appelé par le bouton "Éteindre" de la barre des tâches.</summary>
         [NonSerialized] public Action shutdown;
 
-        enum App { None, Terminal, Mail, Store, Bank, Immo, Academy }
+        enum App { None, Terminal, Mail, Store, Bank, Immo, Academy, Training }
 
         /// <summary>Une fenêtre ouverte : sa position, et si elle est réduite ou en plein écran.</summary>
         class Window
@@ -140,6 +140,7 @@ namespace PatchRoom.Computer
             windows.Remove(w);
             windows.Add(w);
             if (w.app == App.Terminal) terminal.Focus();
+            if (w.app == App.Training) TrainingFocus();
         }
 
         void Close(Window w)
@@ -318,6 +319,7 @@ namespace PatchRoom.Computer
             BuildStyles();
 
             if (Active == App.Terminal && !Outage.NoInternet) terminal.HandleKeyboard(Event.current);
+            if (Active == App.Training) TrainingKeyboard(Event.current);
             HandleMouseWindowsGui(Event.current);
 
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), wallpaper);
@@ -345,7 +347,10 @@ namespace PatchRoom.Computer
 
         void DrawIcons()
         {
-            float x = 22, y = 18, size = Mathf.Clamp((Screen.height - 80f) / 6f - 38f, 44f, 76f), gap = 10;
+            float x = 22, y = 18, size = Mathf.Clamp((Screen.height - 80f) / 7f - 38f, 40f, 76f), gap = 10;
+            // La formation Linux en premier (obligatoire au début d'une nouvelle partie)
+            if (Icon(new Rect(x, y, size, size), "linux", "Formation")) Open(App.Training);
+            y += size + 28 + gap;
             string mailName = mail.UnreadCount > 0 ? $"Mail ({mail.UnreadCount})" : "Mail";
             if (Icon(new Rect(x, y, size, size), "terminal", "Terminal")) Open(App.Terminal);
             y += size + 28 + gap;
@@ -390,6 +395,7 @@ namespace PatchRoom.Computer
                 case App.Bank: return "bank";
                 case App.Immo: return "immo";
                 case App.Academy: return "academy";
+                case App.Training: return "linux";
                 default: return "";
             }
         }
@@ -427,6 +433,7 @@ namespace PatchRoom.Computer
                 case App.Bank: DrawBank(content); break;
                 case App.Immo: DrawImmo(content); break;
                 case App.Academy: DrawAcademy(content); break;
+                case App.Training: DrawTraining(content); break;
             }
 
             // Poignée pour changer la taille (coin en bas à droite)
@@ -486,6 +493,7 @@ namespace PatchRoom.Computer
                 case App.Store: return Loc.T("PatchStore - outils pour pros de la sécurité");
                 case App.Bank: return Loc.T("Banque - ton compte");
                 case App.Academy: return Loc.T("Academy - formations et certifications");
+                case App.Training: return Loc.T("Formation Linux - les commandes de base");
                 case App.Immo: return Loc.T("Immo Casa - trouver un logement");
                 default: return "";
             }
@@ -500,6 +508,7 @@ namespace PatchRoom.Computer
             var t = missions?.ActiveTicket;
             if (shell == null || t == null)
             {
+                terminal.EmptyText = TerminalEmptyText;
                 terminal.DrawIn(r);
                 return;
             }
@@ -934,6 +943,7 @@ namespace PatchRoom.Computer
                 case App.Bank: return Loc.T("Banque");
                 case App.Immo: return "Immo";
                 case App.Academy: return "Academy";
+                case App.Training: return "Formation";
                 default: return "";
             }
         }

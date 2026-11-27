@@ -32,6 +32,9 @@ Le joueur (Oussama) parle darija / français : répondre en darija ou français,
 - Imprévus (`Core/RandomEvents.cs`, `Outage`) : coupure de courant, panne d'internet, attaque contre ton PC (tickets n° 900+).
 - Design : setup du bureau (`Core/Battlestation.cs`), écran titre cinématique (`Core/TitleCamera.cs`), ciel (`World/SkyDome.cs`),
   textures associées (`Core/DeskSkyTextures.cs`).
+- Formation Linux (`Terminal/LinuxTraining*.cs`, appli PC "Formation" dans `Computer/DesktopTraining.cs`) : mini-Linux avec dossiers,
+  pipes et redirections ; 6 modules + examen. `GameState.CanWork` bloque les clients tant qu'elle n'est pas validée.
+  Le Terminal affiche n'importe quelle `IConsoleSession` (mission ou formation). Test : `bash Tools/tests/run_training_test.sh`.
 - Promos du supermarché (`Life/Deals.cs`), quantités (`World/ShopPicker.cs`), rue et magasin (`World/OutsideWorld.cs`).
 
 ## Travail depuis le cloud
