@@ -15,6 +15,7 @@ namespace PatchRoom.EditorTools
     {
         public static void BuildAndCapture()
         {
+            StreetSurfaceImport.Prepare();
             const string folder = "Assets/_Project/Resources/StreetSky/";
             var importer = (TextureImporter)AssetImporter.GetAtPath(folder + "Daylight.hdr");
             if (importer.textureShape != TextureImporterShape.TextureCube)
@@ -61,8 +62,12 @@ namespace PatchRoom.EditorTools
             Visuals.SetupCamera(camera);
             Visuals.CreatePostProcessing(host.transform);
             world.RestoreOutside();
+            ShaderUtil.allowAsyncCompilation = false;
+            // Flush procedural meshes and materials before reading the first off-screen frame.
             var target = RenderTexture.GetTemporary(1600, 900, 24);
-            RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
+            var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
+            for (int frame = 0; frame < 3; frame++)
+                RenderPipeline.SubmitRenderRequest(camera, request);
             var previous = RenderTexture.active;
             RenderTexture.active = target;
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);

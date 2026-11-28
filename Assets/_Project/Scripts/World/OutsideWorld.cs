@@ -386,10 +386,8 @@ namespace PatchRoom.World
             var metal = Mat(new Color(0.12f, 0.12f, 0.13f), 0.5f);
 
             // La rue continue au-delà de la zone où l'on peut marcher (elle se perd dans la brume)
-            var asphaltLong = Materials.Textured(ProceduralTextures.Asphalt(), new Vector2(48f, 2.4f), new Color(0.3f, 0.3f, 0.32f), 0.2f,
-                ProceduralTextures.AsphaltNormal(), 0.8f);
-            var paversLong = Materials.Textured(ProceduralTextures.Pavers(), new Vector2(120f, 3f), new Color(0.78f, 0.72f, 0.64f), 0.25f,
-                ProceduralTextures.PaversNormal(), 0.9f);
+            var asphaltLong = Materials.StreetSurface("asphalt_04", new Vector2(160, 8), 4.04f, Color.white);
+            var paversLong = Materials.StreetSurface("concrete_pavement", new Vector2(160, 4), 1.8f, Color.white);
             Box("SidewalkNear", new Vector3(0, -0.05f, -2f), new Vector3(160, 0.1f, 4), paversLong);
             Box("Road", new Vector3(0, -0.12f, -8f), new Vector3(160, 0.1f, 8), asphaltLong);
             Box("SidewalkFar", new Vector3(0, -0.05f, -14f), new Vector3(160, 0.1f, 4), paversLong);
@@ -437,7 +435,7 @@ namespace PatchRoom.World
             const float groundH = 3.6f, floorH = 3f;
             float top = groundH + floors * floorH;
             float zc = front + side * 0.3f;   // centre du mur (épaisseur 0.6)
-            var plaster = Materials.Textured(ProceduralTextures.Plaster(), new Vector2(w / 4f, 1f), wall * 0.92f, 0.15f, ProceduralTextures.PlasterNormal(), 0.6f);
+            var plaster = Materials.StreetSurface("plastered_wall_04", new Vector2(w, groundH), 3.2f, Color.Lerp(Color.white, wall, 0.45f));
 
             // Étages : la texture contient 4 x 4 fenêtres de 3 m
             var mat = new Material(Materials.Textured(ProceduralTextures.Facade(style, wall, shutters, seed), new Vector2(w / 12f, floors / 4f), Color.white, 0.18f));
@@ -824,11 +822,11 @@ namespace PatchRoom.World
             g.SetParent(parent, false);
             g.localPosition = p;
             g.localRotation = Quaternion.Euler(0, yaw, 0);
-            var paint = Mat(color, 0.82f);
+            var paint = Materials.Metal(color, 0.85f, 0.6f);
             var dark = Mat(new Color(0.06f, 0.06f, 0.07f), 0.3f);
             var plastic = Mat(new Color(0.12f, 0.12f, 0.13f), 0.35f);
             var glass = Materials.Glass(new Color(0.12f, 0.16f, 0.2f), 0.85f);
-            var chrome = Mat(new Color(0.75f, 0.76f, 0.78f), 0.9f);
+            var chrome = Materials.Metal(new Color(0.75f, 0.76f, 0.78f), 0.9f, 0.95f);
             Box("Body", new Vector3(0, 0.6f, 0), new Vector3(4.2f, 0.6f, 1.76f), paint, true, g);
             Box("Hood", new Vector3(1.45f, 0.93f, 0), new Vector3(1.25f, 0.08f, 1.68f), paint, false, g);
             Box("Trunk", new Vector3(-1.62f, 0.95f, 0), new Vector3(0.9f, 0.1f, 1.68f), paint, false, g);
