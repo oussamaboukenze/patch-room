@@ -52,6 +52,43 @@ namespace PatchRoom.World
         UnityEngine.Rendering.DefaultReflectionMode indoorReflection;
         Texture indoorCube;
         bool daylightSky;
+        Camera titleView;
+
+        public System.Action ShowStreetTitle(Camera view)
+        {
+            var oldSky = RenderSettings.skybox;
+            var oldAmbient = RenderSettings.ambientMode;
+            var oldReflection = RenderSettings.defaultReflectionMode;
+            var oldCube = RenderSettings.customReflectionTexture;
+            var colors = new[] { RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor, RenderSettings.fogColor };
+            bool fog = RenderSettings.fog, wasDaylight = daylightSky, dome = sky.gameObject.activeSelf, sunOn = sun.enabled;
+            float nearFog = RenderSettings.fogStartDistance, farFog = RenderSettings.fogEndDistance;
+            var fogMode = RenderSettings.fogMode;
+            titleView = view;
+            sun.enabled = true;
+            UpdateLighting();
+            return () =>
+            {
+                titleView = null;
+                daylightSky = wasDaylight;
+                sun.enabled = sunOn;
+                sky.gameObject.SetActive(dome);
+                RenderSettings.skybox = oldSky;
+                RenderSettings.ambientMode = oldAmbient;
+                RenderSettings.defaultReflectionMode = oldReflection;
+                RenderSettings.customReflectionTexture = oldCube;
+                RenderSettings.ambientSkyColor = colors[0];
+                RenderSettings.ambientEquatorColor = colors[1];
+                RenderSettings.ambientGroundColor = colors[2];
+                RenderSettings.fogColor = colors[3];
+                RenderSettings.fogMode = fogMode;
+                RenderSettings.fogStartDistance = nearFog;
+                RenderSettings.fogEndDistance = farFog;
+                RenderSettings.fog = fog;
+                if (IsOutside) UpdateLighting();
+                DynamicGI.UpdateEnvironment();
+            };
+        }
 
         void RememberEnvironment()
         {
@@ -183,7 +220,7 @@ namespace PatchRoom.World
         {
             UpdateTrafficLights();
             RefreshPriceTags();
-            if (!IsOutside) return;
+            if (!IsOutside || titleView) return;
             UpdateLighting();
 
             // On quitte le magasin avec des articles pas payés : ils retournent en rayon
@@ -209,7 +246,8 @@ namespace PatchRoom.World
 
         void UpdateLighting()
         {
-            float h = DayCycle.Instance != null ? DayCycle.Instance.Minutes / 60f % 24f : 12f;
+            var lightingCamera = titleView ? titleView : cam;
+            float h = !titleView && DayCycle.Instance != null ? DayCycle.Instance.Minutes / 60f % 24f : 12f;
             // 0 = nuit, 1 = plein jour (lever 6h-8h, coucher 18h-20h30)
             float day = h < 6f || h > 20.5f ? 0f
                       : h < 8f ? Mathf.InverseLerp(6f, 8f, h)
@@ -229,15 +267,15 @@ namespace PatchRoom.World
             var skyNight = new Color(0.02f, 0.03f, 0.08f);
             var skyDusk = new Color(0.95f, 0.52f, 0.32f);
             var skyColor = Color.Lerp(Color.Lerp(skyNight, skyDay, day), skyDusk, dusk * 0.6f);
-            if (sky != null && cam != null)
+            if (sky != null && lightingCamera != null)
             {
-                sky.Follow(cam.transform, day, dusk * 0.85f, sun.transform.forward);
+                sky.Follow(lightingCamera.transform, day, dusk * 0.85f, sun.transform.forward);
                 skyColor = sky.Horizon;   // le brouillard prend la couleur du bas du ciel
             }
-            if (cam != null)
+            if (lightingCamera != null)
             {
-                cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = skyColor;
+                lightingCamera.clearFlags = CameraClearFlags.SolidColor;
+                lightingCamera.backgroundColor = skyColor;
             }
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.08f, 0.09f, 0.14f), new Color(0.55f, 0.6f, 0.7f), day);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.06f, 0.06f, 0.08f), new Color(0.45f, 0.45f, 0.45f), day);
@@ -265,7 +303,7 @@ namespace PatchRoom.World
             }
             if (clearDay)
             {
-                if (cam) cam.clearFlags = CameraClearFlags.Skybox;
+                if (lightingCamera) lightingCamera.clearFlags = CameraClearFlags.Skybox;
                 sun.transform.rotation = Quaternion.Euler(40f, -35f + (h - 12f) * 8f, 0f);
                 sun.color = Mathf.CorrelatedColorTemperatureToRGB(5500);
                 sun.intensity = 1.32f;
@@ -273,7 +311,7 @@ namespace PatchRoom.World
                 RenderSettings.fogEndDistance = 170f;
                 RenderSettings.fogColor = new Color(0.70f, 0.77f, 0.84f);
             }
-            if (streetArtPreview)
+            if (streetArtPreview && !clearDay)
             {
                 RenderSettings.fogStartDistance = Mathf.Lerp(33f, 44f, day);
                 RenderSettings.fogEndDistance = Mathf.Lerp(96f, 150f, day);

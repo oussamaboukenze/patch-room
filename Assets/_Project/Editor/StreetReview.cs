@@ -58,6 +58,7 @@ namespace PatchRoom.EditorTools
             camera.transform.position = OutsideWorld.Origin + new Vector3(22.2f, 1.72f, -4.6f);
             camera.transform.LookAt(OutsideWorld.Origin + new Vector3(18.2f, 2.5f, -17.5f));
             camera.fieldOfView = 60;
+            TitleCamera.FrameMarket(camera);
             camera.aspect = 16f / 9f;
             Visuals.SetupCamera(camera);
             Visuals.CreatePostProcessing(host.transform);

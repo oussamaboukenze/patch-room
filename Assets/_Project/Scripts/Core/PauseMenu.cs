@@ -27,6 +27,8 @@ namespace PatchRoom.Core
         TitleCamera titleCam;
         Texture2D sidePanel;
         Texture2D logo;
+        GUIStyle titlePrimary, titleSecondary;
+        Texture2D titleAccent;
 
         /// <summary>Après "Nouvelle partie", le jeu redémarre : on ne remontre pas l'écran titre.</summary>
         public static bool SkipNextTitle;
@@ -48,6 +50,8 @@ namespace PatchRoom.Core
             if (SkipNextTitle) { SkipNextTitle = false; return; }
             hasSave = saveExists;
             titleMode = true;
+            titleCam = TitleCamera.Begin();
+            if (titleCam) ShowHud(false);
             SetPaused(true);
         }
         bool confirmNewGame;
@@ -259,38 +263,42 @@ namespace PatchRoom.Core
                     for (int i = 0; i < 256; i++)
                     {
                         float k = i / 255f;
-                        sidePanel.SetPixel(i, 0, new Color(0.01f, 0.03f, 0.07f, Mathf.Lerp(0.94f, 0f, Mathf.SmoothStep(0.35f, 1f, k))));
+                        sidePanel.SetPixel(i, 0, new Color(0.018f, 0.065f, 0.055f, Mathf.Lerp(0.98f, 0f, Mathf.SmoothStep(0.44f, 1f, k))));
                     }
                     sidePanel.Apply();
                 }
-                GUI.DrawTexture(new Rect(0, 0, Screen.width * 0.62f, Screen.height), sidePanel);
+                GUI.DrawTexture(new Rect(0, 0, Mathf.Max(Screen.width * 0.67f, 460f), Screen.height), sidePanel);
             }
             else GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), titleBg);
 
-            float bw = 340, bh = 48, gap = 14;
-            float cx = titleCam != null ? Mathf.Max(bw / 2f + 40f, Screen.width * 0.22f) : Screen.width / 2f;
-            float y = Screen.height * 0.10f;
-            // Le logo du jeu (bouclier + terminal) ; l'icône dessinée par code si l'image manque
+            float bw = Mathf.Min(335f, Screen.width - 40f);
+            float bh = Mathf.Clamp(Screen.height * 0.065f, 36f, 48f), gap = 8f;
+            float x = titleCam != null ? Mathf.Clamp(Screen.width * 0.062f, 20f, 100f) : (Screen.width - bw) * 0.5f;
+            float stackHeight = 174f + (hasSave ? 5f : 4f) * (bh + gap);
+            float y = Mathf.Max(12f, (Screen.height - stackHeight) * 0.47f);
             if (logo == null) logo = Resources.Load<Texture2D>("Branding/PatchRoom_Icon");
-            float ls = Mathf.Clamp(Screen.height * 0.2f, 110f, 180f);
-            GUI.DrawTexture(new Rect(cx - ls / 2f, y, ls, ls), logo != null ? logo : IconFactory.App("terminal"), ScaleMode.ScaleToFit);
-            y += ls + 10;
-            GUI.Label(new Rect(cx - 320, y, 640, 70), "PATCH ROOM", bigTitle); y += 70;
-            GUI.Label(new Rect(cx - 320, y, 640, 30), Loc.T("Simulateur d'analyste en cybersécurité"), subtitle); y += 56;
+            GUI.DrawTexture(new Rect(x, y, 51f, 51f), logo != null ? logo : IconFactory.App("terminal"), ScaleMode.ScaleToFit);
+            y += 56f;
+            bigTitle.fontSize = Mathf.Clamp(Mathf.RoundToInt(bw * 0.157f), 27, 55);
+            GUI.Label(new Rect(x - 3f, y, bw + 18f, 60f), "PATCH ROOM", bigTitle);
+            y += 62f;
+            GUI.DrawTexture(new Rect(x, y, 44f, 2f), titleAccent);
+            y += 13f;
+            GUI.Label(new Rect(x, y, bw, 40f), Loc.T("Simulateur d'analyste en cybersécurité"), subtitle);
+            y += 45f;
 
-            float x = cx - bw / 2f;
-            if (UIButton.Draw(new Rect(x, y, bw, bh), hasSave ? Loc.T("Continuer") : Loc.T("Jouer"), button)) SetPaused(false);
+            if (UIButton.Draw(new Rect(x, y, bw, bh), hasSave ? Loc.T("Continuer") : Loc.T("Jouer"), titlePrimary)) SetPaused(false);
             y += bh + gap;
             if (hasSave)
             {
                 if (!confirmNewGame)
                 {
-                    if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Nouvelle partie"), button)) confirmNewGame = true;
+                    if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Nouvelle partie"), titleSecondary)) confirmNewGame = true;
                 }
                 else
                 {
-                    if (UIButton.Draw(new Rect(x, y, bw / 2 - 6, bh), Loc.T("Annuler"), button)) confirmNewGame = false;
-                    if (UIButton.Draw(new Rect(x + bw / 2 + 6, y, bw / 2 - 6, bh), Loc.T("Oui, tout effacer"), button) && save != null)
+                    if (UIButton.Draw(new Rect(x, y, bw / 2 - 6, bh), Loc.T("Annuler"), titleSecondary)) confirmNewGame = false;
+                    if (UIButton.Draw(new Rect(x + bw / 2 + 6, y, bw / 2 - 6, bh), Loc.T("Oui, tout effacer"), titleSecondary) && save != null)
                     {
                         SkipNextTitle = true;
                         SetPaused(false);
@@ -300,11 +308,11 @@ namespace PatchRoom.Core
                 }
                 y += bh + gap;
             }
-            if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Langue") + " : " + Loc.NativeName(Loc.Current), button)) Loc.Next();
+            if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Langue") + " : " + Loc.NativeName(Loc.Current), titleSecondary)) Loc.Next();
             y += bh + gap;
-            if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Réglages : son, souris"), button)) showSettings = true;
+            if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Réglages : son, souris"), titleSecondary)) showSettings = true;
             y += bh + gap;
-            if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Quitter"), button))
+            if (UIButton.Draw(new Rect(x, y, bw, bh), Loc.T("Quitter"), titleSecondary))
             {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
@@ -312,7 +320,6 @@ namespace PatchRoom.Core
                 Application.Quit();
 #endif
             }
-            GUI.Label(new Rect(cx - 160, Screen.height - 34, 320, 24), "v0.5", subtitle);
         }
 
         void DrawHelp(float x, ref float y, float w)
@@ -349,15 +356,31 @@ namespace PatchRoom.Core
             small.normal.textColor = new Color(0.8f, 0.82f, 0.88f);
             key = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
             key.normal.textColor = new Color(0.5f, 1f, 0.6f);
-            bigTitle = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            bigTitle.normal.textColor = new Color(0.45f, 1f, 0.55f);
-            subtitle = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-            subtitle.normal.textColor = new Color(0.75f, 0.8f, 0.88f);
+            bigTitle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            bigTitle.normal.textColor = new Color(0.98f, 0.94f, 0.84f);
+            subtitle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.UpperLeft, wordWrap = true };
+            subtitle.normal.textColor = new Color(0.78f, 0.84f, 0.78f);
+            titleAccent = Tex(new Color(0.89f, 0.69f, 0.35f));
+            titlePrimary = TitleButton(new Color(0.88f, 0.70f, 0.39f), new Color(0.97f, 0.80f, 0.50f), new Color(0.09f, 0.16f, 0.13f));
+            titleSecondary = TitleButton(new Color(0.09f, 0.22f, 0.18f, 0.91f), new Color(0.14f, 0.31f, 0.25f), bigTitle.normal.textColor);
             // fond de l'écran titre : bleu nuit presque opaque
             titleBg = new Texture2D(1, 2) { wrapMode = TextureWrapMode.Clamp };
             titleBg.SetPixel(0, 0, new Color(0.02f, 0.05f, 0.1f, 0.97f));
             titleBg.SetPixel(0, 1, new Color(0.05f, 0.12f, 0.2f, 0.93f));
             titleBg.Apply();
+        }
+
+        static GUIStyle TitleButton(Color fill, Color hover, Color foreground)
+        {
+            var style = new GUIStyle
+            {
+                fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(15, 8, 2, 2), clipping = TextClipping.Clip
+            };
+            style.normal.background = Tex(fill);
+            style.hover.background = style.active.background = Tex(hover);
+            style.normal.textColor = style.hover.textColor = style.active.textColor = foreground;
+            return style;
         }
 
         static Texture2D Tex(Color c)
