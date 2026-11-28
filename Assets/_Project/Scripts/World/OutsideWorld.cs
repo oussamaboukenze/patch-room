@@ -47,6 +47,30 @@ namespace PatchRoom.World
         CameraClearFlags savedClear;
         bool savedFog;
 
+        Material sunnySky, indoorSky;
+        UnityEngine.Rendering.AmbientMode indoorAmbient;
+        UnityEngine.Rendering.DefaultReflectionMode indoorReflection;
+        Texture indoorCube;
+        bool daylightSky;
+
+        void RememberEnvironment()
+        {
+            indoorSky = RenderSettings.skybox;
+            indoorAmbient = RenderSettings.ambientMode;
+            indoorReflection = RenderSettings.defaultReflectionMode;
+            indoorCube = RenderSettings.customReflectionTexture;
+        }
+
+        void RestoreEnvironment()
+        {
+            daylightSky = false;
+            RenderSettings.skybox = indoorSky;
+            RenderSettings.ambientMode = indoorAmbient;
+            RenderSettings.defaultReflectionMode = indoorReflection;
+            RenderSettings.customReflectionTexture = indoorCube;
+            DynamicGI.UpdateEnvironment();
+        }
+
         public static bool StoreOpen
         {
             get
@@ -77,6 +101,7 @@ namespace PatchRoom.World
         public void GoOutside()
         {
             if (IsOutside) return;
+            RememberEnvironment();
             savedSky = RenderSettings.ambientSkyColor;
             savedEquator = RenderSettings.ambientEquatorColor;
             savedGround = RenderSettings.ambientGroundColor;
@@ -97,6 +122,7 @@ namespace PatchRoom.World
         {
             if (!IsOutside) return;
             IsOutside = false;
+            RestoreEnvironment();
             sun.enabled = false;
             if (sky != null) sky.gameObject.SetActive(false);
             RenderSettings.ambientSkyColor = savedSky;
@@ -140,6 +166,7 @@ namespace PatchRoom.World
         public void RestoreOutside()
         {
             if (IsOutside) return;
+            RememberEnvironment();
             savedSky = RenderSettings.ambientSkyColor;
             savedEquator = RenderSettings.ambientEquatorColor;
             savedGround = RenderSettings.ambientGroundColor;
@@ -217,6 +244,32 @@ namespace PatchRoom.World
             RenderSettings.fogStartDistance = 28f;
             RenderSettings.fogEndDistance = 110f;
             RenderSettings.fogColor = skyColor;
+            sunnySky ??= Resources.Load<Material>("StreetSky/Sunny");
+            bool clearDay = sunnySky && day > 0.96f && dusk < 0.25f;
+            if (clearDay != daylightSky)
+            {
+                if (clearDay)
+                {
+                    daylightSky = true;
+                    RenderSettings.skybox = sunnySky;
+                    RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+                    RenderSettings.customReflectionTexture = sunnySky.GetTexture("_Tex");
+                    RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
+                    DynamicGI.UpdateEnvironment();
+                }
+                else RestoreEnvironment();
+                sky.gameObject.SetActive(!clearDay);
+            }
+            if (clearDay)
+            {
+                if (cam) cam.clearFlags = CameraClearFlags.Skybox;
+                sun.transform.rotation = Quaternion.Euler(40f, -35f + (h - 12f) * 8f, 0f);
+                sun.color = Mathf.CorrelatedColorTemperatureToRGB(5500);
+                sun.intensity = 1.32f;
+                RenderSettings.fogStartDistance = 42f;
+                RenderSettings.fogEndDistance = 170f;
+                RenderSettings.fogColor = new Color(0.70f, 0.77f, 0.84f);
+            }
 
             bool lampsOn = day < 0.6f;
             foreach (var l in streetLights) l.enabled = lampsOn;
