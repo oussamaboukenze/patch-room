@@ -19,6 +19,7 @@ namespace PatchRoom.Core
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             data.antialiasingQuality = AntialiasingQuality.High;
             data.renderShadows = true;
+            data.volumeLayerMask |= 1 << 2;
         }
 
         /// <summary>Volume global : c'est ici qu'on règle "l'ambiance" de l'image.</summary>
@@ -77,6 +78,33 @@ namespace PatchRoom.Core
             probe.hdr = true;
             probe.intensity = 0.8f;
             probe.RenderProbe();
+        }
+
+        public static void CreateStreetGrade(Transform street)
+        {
+            var go = new GameObject("Marché Médina daylight grade");
+            go.transform.SetParent(street, false);
+            go.transform.localPosition = new Vector3(0f, 7f, -10f);
+            go.layer = 2;
+            var bounds = go.AddComponent<BoxCollider>();
+            bounds.isTrigger = true;
+            bounds.size = new Vector3(210f, 50f, 74f);
+            var volume = go.AddComponent<Volume>();
+            volume.isGlobal = false;
+            volume.priority = 20f;
+            volume.blendDistance = 2f;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            volume.sharedProfile = profile;
+            var color = profile.Add<ColorAdjustments>();
+            color.postExposure.Override(0.12f);
+            color.contrast.Override(7f);
+            color.saturation.Override(3f);
+            profile.Add<WhiteBalance>().temperature.Override(3f);
+            var bloom = profile.Add<Bloom>();
+            bloom.threshold.Override(1.25f);
+            bloom.intensity.Override(.16f);
+            profile.Add<Vignette>().intensity.Override(.09f);
+            profile.Add<FilmGrain>().intensity.Override(0f);
         }
     }
 }

@@ -304,7 +304,7 @@ namespace PatchRoom.World
             if (clearDay)
             {
                 if (lightingCamera) lightingCamera.clearFlags = CameraClearFlags.Skybox;
-                sun.transform.rotation = Quaternion.Euler(40f, -35f + (h - 12f) * 8f, 0f);
+                sun.transform.rotation = Quaternion.Euler(40f, 137f + (h - 12f) * 8f, 0f);
                 sun.color = Mathf.CorrelatedColorTemperatureToRGB(5500);
                 sun.intensity = 1.32f;
                 RenderSettings.fogStartDistance = 42f;
@@ -391,6 +391,7 @@ namespace PatchRoom.World
         {
             root = new GameObject("Outside").transform;
             root.position = Origin;
+            Visuals.CreateStreetGrade(root);
 
             var sunGo = new GameObject("Sun");
             sunGo.transform.SetParent(root, false);
