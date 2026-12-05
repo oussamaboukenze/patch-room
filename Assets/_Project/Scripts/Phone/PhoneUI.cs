@@ -423,7 +423,7 @@ namespace PatchRoom.Phone
             Header(d, "Promos du jour");
             float y = d.y + 52;
             bool open = World.OutsideWorld.StoreOpen;
-            GUI.Label(new Rect(d.x + 14, y, d.width - 28, 34), Loc.F("Au supermarché d'en face, aujourd'hui seulement. Ouvert de 8:00 à 21:00 : {0}.",
+            GUI.Label(new Rect(d.x + 14, y, d.width - 28, 34), Loc.F("Au supermarché d'en face, aujourd'hui seulement. Ouvert de 09:00 à 22:00 : {0}.",
                 Loc.Raw(open ? "ouvert maintenant" : "fermé maintenant")), small);
             y += 38;
 
@@ -537,7 +537,7 @@ namespace PatchRoom.Phone
             }
             GUI.Label(new Rect(x, y, w, 40), Loc.T("Journée de travail : 8:00 - 18:00. Dodo possible dès 18:00. À 2:00, tu t'endors sur place."), small);
             y += 40;
-            GUI.Label(new Rect(x, y, w, 40), Loc.T("Supermarché d'en face : ouvert de 8:00 à 21:00 (sors par la porte d'entrée)."), small);
+            GUI.Label(new Rect(x, y, w, 40), Loc.T("Supermarché d'en face : ouvert de 09:00 à 22:00 (sors par la porte d'entrée)."), small);
             y += 40;
             if (RandomEvents.Instance != null && RandomEvents.Instance.StatusText != "")
             {

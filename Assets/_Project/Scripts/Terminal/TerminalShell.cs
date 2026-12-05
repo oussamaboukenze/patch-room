@@ -57,7 +57,9 @@ namespace PatchRoom.Terminal
         public IReadOnlyList<KeyValuePair<string, bool>> HeaderItems =>
             mission.Objectives.Select(o => new KeyValuePair<string, bool>(o.Label, o.IsDone || mission.Archived)).ToList();
 
-        public string HeaderDone => mission.IsComplete ? "MISSION RÉUSSIE" : null;
+        bool InvestigationDone => mission.Archived || !mission.Data.requireInvestigation || Guide.IsFinished;
+        bool ReadyToComplete => mission.IsComplete && InvestigationDone;
+        public string HeaderDone => ReadyToComplete ? "MISSION RÉUSSIE" : null;
 
         public string GuideText
         {
@@ -65,7 +67,7 @@ namespace PatchRoom.Terminal
             {
                 if (!Guide.Enabled && !QuizActive) return null;
                 if (QuizActive) return $"RAPPORT AU CLIENT - question {QuizProgress} : tape la lettre de ta réponse (a, b ou c) puis Entrée.";
-                return !Guide.IsFinished && !mission.IsComplete
+                return !Guide.IsFinished && !ReadyToComplete
                     ? $"PROCHAINE ÉTAPE {Guide.CurrentStep + 1}/{Guide.StepCount} - {Guide.CurrentTitle} :  {Guide.CurrentInstruction}     (bloqué ? tape  indice)"
                     : "TERMINÉ - Bravo ! Lis la fiche de cours. Tape  lexique  pour apprendre d'autres mots.";
             }
@@ -78,14 +80,28 @@ namespace PatchRoom.Terminal
         int quizIndex = -1;
         int quizCorrect;
         public bool QuizActive => quizIndex >= 0;
+        public int QuizIndex => quizIndex;
+        public int QuizCorrect => quizCorrect;
         public string QuizProgress => QuizActive ? $"{quizIndex + 1}/{mission.Data.quiz.Length}" : "";
+
+        /// <summary>Reprend un rapport (quiz) sauvegardé en cours.</summary>
+        public void ResumeQuiz(int index, int correct)
+        {
+            var quiz = mission.Data.quiz;
+            if (quiz == null || index < 0 || index >= quiz.Length) return;
+            completionAnnounced = true;
+            quizIndex = index;
+            quizCorrect = Math.Max(0, correct);
+            Print("Reprise du rapport au client (tape a, b ou c) :");
+            AskQuestion();
+        }
 
         static readonly string[] KnownCommands =
         {
             "help", "aide", "mission", "verifier", "indice", "lexique", "guide", "ls", "cat", "grep",
             "passwd", "ufw", "whoami", "hostname", "clear", "exit",
             "ps", "top", "kill", "rm", "crontab", "netstat", "ss", "chmod", "userdel",
-            "last", "tail", "head", "find"
+            "last", "tail", "head", "find", "wc", "sort", "uniq", "cours"
         };
 
         public TerminalShell(Mission mission, bool showWelcome = true, bool expert = false)
@@ -145,54 +161,133 @@ namespace PatchRoom.Terminal
             if (input.Length == 0) return;
 
             history.Add(input);
-            string[] parts = input.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            string cmd = parts[0].ToLowerInvariant();
-            string[] args = parts.Skip(1).ToArray();
+            ExecutePipeline(input);
 
-            Guide.OnCommand(cmd);
-            if (cmd == "top") Guide.OnCommand("ps");
-            if (cmd == "ss") Guide.OnCommand("netstat");
+            AfterCommand();
+        }
 
+        void ExecutePipeline(string input)
+        {
+            var tokens = Tokenize(input);
+            if (tokens.Count == 0) return;
+
+            var stages = new List<List<string>> { new List<string>() };
+            foreach (var tok in tokens)
+            {
+                if (tok == "|") stages.Add(new List<string>());
+                else stages[stages.Count - 1].Add(tok);
+            }
+
+            if (stages.Any(s => s.Count == 0))
+            {
+                Print("Syntaxe de pipe invalide. Exemple :  cat auth.log | grep Failed | wc -l");
+                return;
+            }
+
+            List<string> pipeData = null;
+            for (int i = 0; i < stages.Count; i++)
+            {
+                bool isLast = i == stages.Count - 1;
+                string cmd = stages[i][0].ToLowerInvariant();
+                string[] args = stages[i].Skip(1).ToArray();
+
+                Guide.OnCommand(cmd);
+                if (cmd == "top") Guide.OnCommand("ps");
+                if (cmd == "ss") Guide.OnCommand("netstat");
+
+                var outLines = isLast ? null : new List<string>();
+                Action<string> emit = isLast ? (Action<string>)Print : text =>
+                {
+                    foreach (var l in text.Replace("\r", "").Split('\n')) outLines.Add(l);
+                };
+
+                bool ok = RunStage(cmd, args, pipeData, emit);
+                if (!ok && !isLast)
+                {
+                    foreach (var l in outLines) Print(l);
+                    return;
+                }
+                pipeData = outLines;
+            }
+        }
+
+        static List<string> Tokenize(string s)
+        {
+            var list = new List<string>();
+            var cur = new System.Text.StringBuilder();
+            char quote = '\0';
+            bool hasToken = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (quote != '\0')
+                {
+                    if (c == quote) quote = '\0';
+                    else cur.Append(c);
+                    continue;
+                }
+                if (c == '"' || c == '\'') { quote = c; hasToken = true; continue; }
+                if (char.IsWhiteSpace(c))
+                {
+                    if (hasToken || cur.Length > 0) { list.Add(cur.ToString()); cur.Clear(); hasToken = false; }
+                    continue;
+                }
+                if (c == '|')
+                {
+                    if (hasToken || cur.Length > 0) { list.Add(cur.ToString()); cur.Clear(); hasToken = false; }
+                    list.Add("|");
+                    continue;
+                }
+                cur.Append(c);
+            }
+            if (hasToken || cur.Length > 0) list.Add(cur.ToString());
+            return list;
+        }
+
+        bool RunStage(string cmd, string[] args, List<string> pipeInput, Action<string> emit)
+        {
             switch (cmd)
             {
                 case "help":
-                case "aide": Help(args); break;
-                case "mission": ShowMission(); break;
+                case "aide": Help(args); return true;
+                case "mission": ShowMission(); return true;
+                case "cours": Print(mission.Lesson); return true;
                 case "verifier":
                 case "vérifier":
                 case "check":
                 case "status":
-                case "terminer": Verify(); break;
-                case "indice": Print(Guide.NextHint()); break;
-                case "lexique": Lexique(args); break;
-                case "guide": GuideCommand(args); break;
-                case "clear": lines.Clear(); break;
-                case "whoami": Print(Vm.CurrentUser + "   (root = super-administrateur : tu as tous les droits)"); break;
-                case "hostname": Print(Vm.Hostname + "   (le nom du serveur sur lequel tu es connecté)"); break;
-                case "ls": ListFiles(args); break;
+                case "terminer": Verify(); return true;
+                case "indice": Print(Guide.NextHint()); return true;
+                case "lexique": Lexique(args); return true;
+                case "guide": GuideCommand(args); return true;
+                case "clear": lines.Clear(); return true;
+                case "whoami": emit(Vm.CurrentUser + "   (root = super-administrateur : tu as tous les droits)"); return true;
+                case "hostname": emit(Vm.Hostname + "   (le nom du serveur sur lequel tu es connecté)"); return true;
+                case "ls": ListFiles(args, emit); return true;
                 case "ps":
-                case "top": Ps(cmd == "top"); break;
-                case "kill": Kill(args); break;
-                case "rm": Rm(args); break;
-                case "crontab": Crontab(args); break;
+                case "top": Ps(cmd == "top", emit); return true;
+                case "kill": Kill(args); return true;
+                case "rm": Rm(args); return true;
+                case "crontab": Crontab(args); return true;
                 case "netstat":
-                case "ss": Netstat(); break;
-                case "chmod": Chmod(args); break;
-                case "userdel": Userdel(args); break;
-                case "last": Last(); break;
-                case "tail": HeadTail(args, tail: true); break;
-                case "head": HeadTail(args, tail: false); break;
-                case "find": Find(args); break;
-                case "cat": Cat(args); break;
-                case "grep": Grep(args); break;
-                case "passwd": StartPasswd(args); break;
-                case "ufw": Ufw(args); break;
+                case "ss": Netstat(emit); return true;
+                case "chmod": Chmod(args); return true;
+                case "userdel": Userdel(args); return true;
+                case "last": Last(emit); return true;
+                case "tail": return HeadTail(args, tail: true, pipeInput, emit);
+                case "head": return HeadTail(args, tail: false, pipeInput, emit);
+                case "find": Find(args, emit); return true;
+                case "cat": return Cat(args, pipeInput, emit);
+                case "grep": return Grep(args, pipeInput, emit);
+                case "wc": return Wc(args, pipeInput, emit);
+                case "sort": return TransformLines(args, pipeInput, emit, "sort", l => l.OrderBy(x => x, StringComparer.Ordinal).ToList());
+                case "uniq": return TransformLines(args, pipeInput, emit, "uniq", l => l.Where((x, idx) => idx == 0 || x != l[idx - 1]).ToList());
+                case "passwd": StartPasswd(args); return true;
+                case "ufw": Ufw(args); return true;
                 case "exit":
-                case "logout": Print("Pour quitter le PC, appuie sur la touche Echap."); break;
-                default: UnknownCommand(cmd); break;
+                case "logout": Print("Pour quitter le PC, appuie sur la touche Echap."); return true;
+                default: UnknownCommand(cmd); return false;
             }
-
-            AfterCommand();
         }
 
         // ---------- Aide pour débutants ----------
@@ -201,7 +296,10 @@ namespace PatchRoom.Terminal
         {
             ["cat"] = "cat  -  affiche tout le contenu d'un fichier.\n  Exemple :  cat notes.txt",
             ["grep"] = "grep  -  cherche un mot dans un fichier et n'affiche QUE les lignes qui le contiennent.\n" +
-                       "  Très utile quand un fichier est long.\n  Exemple :  grep Failed auth.log",
+                       "  Options :  -i (majuscules ignorées)  -c (compter)  -v (inverser)  -n (n° de ligne)\n  Exemple :  grep Failed auth.log",
+            ["wc"] = "wc  -  compte les lignes et les mots (utile après un pipe |).\n  Exemple :  grep Failed auth.log | wc -l",
+            ["sort"] = "sort  -  trie les lignes par ordre alphabétique.\n  Exemple :  cat auth.log | sort",
+            ["uniq"] = "uniq  -  supprime les lignes identiques consécutives.\n  Exemple :  cat auth.log | sort | uniq",
             ["passwd"] = "passwd  -  change le mot de passe d'un utilisateur.\n  Exemple :  passwd karim\n" +
                          "  Le mot de passe que tu tapes est caché par des *, c'est normal (personne ne doit le voir).",
             ["ufw"] = "ufw  -  le pare-feu (firewall) : il bloque ou autorise des adresses IP.\n" +
@@ -209,6 +307,7 @@ namespace PatchRoom.Terminal
                       "              ufw allow 1.2.3.4  (débloquer)\n" +
                       "              ufw status         (voir la liste des IP bloquées)",
             ["mission"] = "mission  -  réaffiche le ticket du client et les objectifs.",
+            ["cours"] = "cours  -  affiche la fiche de cours de la mission.",
             ["verifier"] = "verifier  -  vérifie ton travail : ce qui est réglé [x] et ce qui manque encore [ ].\n" +
                            "  Quand tout est réglé, le ticket est validé et tu peux encaisser dans Mail.",
             ["indice"] = "indice  -  donne un indice pour l'étape en cours. Retape-le pour un indice plus précis (3 niveaux).",
@@ -262,7 +361,7 @@ namespace PatchRoom.Terminal
             Print("  ls -l               fichiers + droits         find <mot>   chercher un fichier");
             Print("  tail / head <fich.> fin / début d'un fichier  last         historique des connexions");
             Print("  ps  ou  top         programmes en cours       netstat      ports ouverts");
-            Print("  crontab -l          tâches planifiées");
+            Print("  crontab -l          tâches planifiées         wc / sort / uniq  (avec pipe |)");
             Print("");
             Print("POUR RÉPARER");
             Print("  passwd <utilisateur>   changer un mot de passe");
@@ -381,18 +480,18 @@ namespace PatchRoom.Terminal
 
         // ---------- Commandes d'enquête ----------
 
-        void ListFiles(string[] args)
+        void ListFiles(string[] args, Action<string> emit)
         {
             bool detailed = args.Any(a => a.StartsWith("-") && a.Contains("l"));
             if (!detailed)
             {
-                Print(string.Join("   ", Vm.Files.Keys.OrderBy(k => k)));
+                emit(string.Join("   ", Vm.Files.Keys.OrderBy(k => k)));
                 return;
             }
-            Print("DROITS      PROPRIO   TAILLE  NOM");
+            emit("DROITS      PROPRIO   TAILLE  NOM");
             foreach (var name in Vm.Files.Keys.OrderBy(k => k))
-                Print($"{ModeString(Vm.ModeOf(name))}  {Vm.OwnerOf(name),-8} {Vm.Files[name].Length,6}  {name}");
-            Print("(r = lire, w = écrire. 1er groupe = propriétaire, 2e = son groupe, 3e = TOUT LE MONDE)");
+                emit($"{ModeString(Vm.ModeOf(name))}  {Vm.OwnerOf(name),-8} {Vm.Files[name].Length,6}  {name}");
+            emit("(r = lire, w = écrire. 1er groupe = propriétaire, 2e = son groupe, 3e = TOUT LE MONDE)");
         }
 
         static string ModeString(string mode)
@@ -407,7 +506,7 @@ namespace PatchRoom.Terminal
             return result;
         }
 
-        void HeadTail(string[] args, bool tail)
+        bool HeadTail(string[] args, bool tail, List<string> pipeInput, Action<string> emit)
         {
             int count = 10;
             string name = null;
@@ -427,36 +526,46 @@ namespace PatchRoom.Terminal
                     name = args[i];
                 }
             }
-            if (name == null) { Print($"Il manque le nom du fichier. Exemple :  {(tail ? "tail" : "head")} access.log"); return; }
-            if (!Vm.TryReadFile(name, out string realName, out string content))
+            IEnumerable<string> all;
+            if (name == null)
             {
-                Print($"{(tail ? "tail" : "head")}: {name}: fichier introuvable. Tape  ls  pour voir les fichiers.");
-                return;
+                if (pipeInput == null) { emit($"Il manque le nom du fichier. Exemple :  {(tail ? "tail" : "head")} access.log"); return false; }
+                all = pipeInput;
             }
-            var all = content.Split('\n');
-            var part = tail ? all.Skip(Math.Max(0, all.Length - count)) : all.Take(count);
-            foreach (var l in part) Print(l);
-            Guide.OnFileRead(realName);
+            else
+            {
+                if (!Vm.TryReadFile(name, out string realName, out string content))
+                {
+                    emit($"{(tail ? "tail" : "head")}: {name}: fichier introuvable. Tape  ls  pour voir les fichiers.");
+                    return false;
+                }
+                all = content.Split('\n');
+                Guide.OnFileRead(realName);
+            }
+            var list = all as IList<string> ?? all.ToList();
+            var part = tail ? list.Skip(Math.Max(0, list.Count - count)) : list.Take(count);
+            foreach (var l in part) emit(l);
+            return true;
         }
 
-        void Find(string[] args)
+        void Find(string[] args, Action<string> emit)
         {
-            if (args.Length == 0) { Print("Il manque un mot. Exemple :  find tmp"); return; }
+            if (args.Length == 0) { emit("Il manque un mot. Exemple :  find tmp"); return; }
             string word = args.Last().Trim('*', '"', '\'');
             var found = Vm.Files.Keys.Where(k => k.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(k => k).ToList();
-            foreach (var f in found) Print(f);
-            Print($"({found.Count} fichier(s) trouvé(s) avec '{word}' dans le nom)");
+            foreach (var f in found) emit(f);
+            emit($"({found.Count} fichier(s) trouvé(s) avec '{word}' dans le nom)");
         }
 
         // ---------- Processus, cron, réseau, comptes ----------
 
-        void Ps(bool sortByCpu)
+        void Ps(bool sortByCpu, Action<string> emit)
         {
             var list = sortByCpu ? Vm.Processes.OrderByDescending(p => p.cpu).ToList() : Vm.Processes.OrderBy(p => p.pid).ToList();
-            Print("  PID  UTILISATEUR  %CPU  COMMANDE");
+            emit("  PID  UTILISATEUR  %CPU  COMMANDE");
             foreach (var p in list)
-                Print($"{p.pid,5}  {p.user,-11} {p.cpu,5:0.0}  {p.command}");
-            Print($"({list.Count} programmes en cours. Pour en arrêter un :  kill <PID>)");
+                emit($"{p.pid,5}  {p.user,-11} {p.cpu,5:0.0}  {p.command}");
+            emit($"({list.Count} programmes en cours. Pour en arrêter un :  kill <PID>)");
         }
 
         void Kill(string[] args)
@@ -526,17 +635,17 @@ namespace PatchRoom.Terminal
             Print("usage :  crontab -l   (voir les tâches)    crontab -d <n°>   (supprimer une tâche)");
         }
 
-        void Netstat()
+        void Netstat(Action<string> emit)
         {
-            if (Vm.Ports.Count == 0) { Print("Aucun port ouvert."); return; }
-            Print("PORT    ADRESSE      SERVICE            ACCÈS");
+            if (Vm.Ports.Count == 0) { emit("Aucun port ouvert."); return; }
+            emit("PORT    ADRESSE      SERVICE            ACCÈS");
             foreach (var p in Vm.Ports.OrderBy(x => x.port))
             {
                 string access = Vm.BlockedPorts.Contains(p.port) ? "BLOQUÉ par le pare-feu"
                     : p.address == "0.0.0.0" ? "ouvert à TOUT Internet" : "local uniquement";
-                Print($"{p.port,-7} {p.address,-12} {p.service,-18} {access}");
+                emit($"{p.port,-7} {p.address,-12} {p.service,-18} {access}");
             }
-            Print("(Pour fermer un port au public :  ufw deny <port>)");
+            emit("(Pour fermer un port au public :  ufw deny <port>)");
         }
 
         void Chmod(string[] args)
@@ -558,6 +667,7 @@ namespace PatchRoom.Terminal
             string user = args.LastOrDefault(a => !a.StartsWith("-"));
             if (user == null) { Print("Il manque le nom de l'utilisateur. Exemple :  userdel bob"); return; }
             if (user.Equals("root", StringComparison.OrdinalIgnoreCase)) { Print("userdel: impossible de supprimer root (et heureusement !)."); return; }
+            if (mission.IsProtectedAccount(user)) { Print($"userdel: le compte '{user}' est réservé à un service essentiel."); return; }
             if (!Vm.UserExists(user)) { Print($"userdel: l'utilisateur '{user}' n'existe pas."); return; }
             var warnings = mission.Warnings("userDeleted", user).ToList();
             Vm.DeleteUser(user);
@@ -565,52 +675,134 @@ namespace PatchRoom.Terminal
             foreach (var w in warnings) Print(w);
         }
 
-        void Last()
+        void Last(Action<string> emit)
         {
-            if (Vm.Logins.Count == 0) { Print("Aucune connexion enregistrée."); return; }
-            Print("UTILISATEUR  DEPUIS (IP)        QUAND");
-            foreach (var l in Vm.Logins) Print(l);
+            if (Vm.Logins.Count == 0) { emit("Aucune connexion enregistrée."); return; }
+            emit("UTILISATEUR  DEPUIS (IP)        QUAND");
+            foreach (var l in Vm.Logins) emit(l);
         }
 
-        void Cat(string[] args)
+        bool Cat(string[] args, List<string> pipeInput, Action<string> emit)
         {
-            if (args.Length == 0) { Print("Il manque le nom du fichier. Exemple :  cat notes.txt"); return; }
+            if (args.Length == 0)
+            {
+                if (pipeInput != null) { foreach (var l in pipeInput) emit(l); return true; }
+                emit("Il manque le nom du fichier. Exemple :  cat notes.txt");
+                return false;
+            }
 
             if (Vm.TryReadFile(args[0], out string realName, out string content))
             {
-                Print(content);
+                emit(content);
                 Guide.OnFileRead(realName);
+                return true;
+            }
+
+            emit($"cat: {args[0]}: fichier introuvable. Tape  ls  pour voir les fichiers.");
+            return false;
+        }
+
+        bool Grep(string[] args, List<string> pipeInput, Action<string> emit)
+        {
+            bool countOnly = HasFlag(args, 'c');
+            bool invert = HasFlag(args, 'v');
+            bool lineNumbers = HasFlag(args, 'n');
+            var filtered = args.Where(a => !IsGrepFlag(a)).ToArray();
+
+            string pattern;
+            string[] linesToSearch;
+            string realName = null;
+
+            if (pipeInput != null && filtered.Length >= 1)
+            {
+                pattern = string.Join(" ", filtered).Trim('"', '\'');
+                linesToSearch = pipeInput.ToArray();
             }
             else
             {
-                Print($"cat: {args[0]}: fichier introuvable. Tape  ls  pour voir les fichiers.");
+                if (filtered.Length < 2)
+                {
+                    emit("Il faut un mot ET un fichier. Exemple :  grep Failed auth.log");
+                    return false;
+                }
+                string file = filtered[filtered.Length - 1];
+                pattern = string.Join(" ", filtered.Take(filtered.Length - 1)).Trim('"', '\'');
+
+                if (!Vm.TryReadFile(file, out realName, out string content))
+                {
+                    emit($"grep: {file}: fichier introuvable. Le fichier doit être en dernier, ex :  grep Failed auth.log");
+                    return false;
+                }
+                linesToSearch = content.Split('\n');
             }
-        }
 
-        void Grep(string[] args)
-        {
-            var filtered = args.Where(a => !IsGrepFlag(a)).ToArray();
-            if (filtered.Length < 2) { Print("Il faut un mot ET un fichier. Exemple :  grep Failed auth.log"); return; }
-
-            string file = filtered[filtered.Length - 1];
-            string pattern = string.Join(" ", filtered.Take(filtered.Length - 1)).Trim('"', '\'');
-
-            if (!Vm.TryReadFile(file, out string realName, out string content))
+            var matches = new List<string>();
+            var numbered = new List<string>();
+            for (int i = 0; i < linesToSearch.Length; i++)
             {
-                Print($"grep: {file}: fichier introuvable. Le fichier doit être en dernier, ex :  grep Failed auth.log");
-                return;
+                bool hit = linesToSearch[i].IndexOf(pattern, StringComparison.OrdinalIgnoreCase) >= 0;
+                if (hit == invert) continue;
+                matches.Add(linesToSearch[i]);
+                numbered.Add(lineNumbers ? $"{i + 1}:{linesToSearch[i]}" : linesToSearch[i]);
             }
 
-            var matches = content.Split('\n')
-                .Where(l => l.IndexOf(pattern, StringComparison.OrdinalIgnoreCase) >= 0)
-                .ToList();
-            foreach (var m in matches) Print(m);
-            Print($"({matches.Count} ligne(s) trouvée(s) avec '{pattern}')");
-            Guide.OnGrepResult(realName, matches);
+            if (countOnly)
+            {
+                emit(matches.Count.ToString());
+            }
+            else
+            {
+                foreach (var m in numbered) emit(m);
+                if (realName != null && pipeInput == null)
+                    emit($"({matches.Count} ligne(s) trouvée(s) avec '{pattern}')");
+            }
+
+            if (realName != null) Guide.OnGrepResult(realName, matches);
+            return true;
         }
+
+        static bool HasFlag(string[] args, char flag) =>
+            args.Any(a => IsGrepFlag(a) && a.IndexOf(flag, 1) >= 0);
 
         static bool IsGrepFlag(string arg) =>
             arg.Length >= 2 && arg[0] == '-' && arg.Skip(1).All(c => "invcefrlhHEF".IndexOf(c) >= 0);
+
+        bool Wc(string[] args, List<string> pipeInput, Action<string> emit)
+        {
+            if (!TryGetSourceLines(args, pipeInput, emit, "wc", out var data)) return false;
+            bool linesOnly = args.Any(a => a.StartsWith("-") && a.Contains("l"));
+            int words = data.Sum(l => l.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length);
+            emit(linesOnly ? data.Count.ToString() : $"{data.Count} lignes, {words} mots");
+            return true;
+        }
+
+        bool TransformLines(string[] args, List<string> pipeInput, Action<string> emit, string cmd, Func<List<string>, List<string>> transform)
+        {
+            if (!TryGetSourceLines(args, pipeInput, emit, cmd, out var data)) return false;
+            foreach (var l in transform(data)) emit(l);
+            return true;
+        }
+
+        bool TryGetSourceLines(string[] args, List<string> pipeInput, Action<string> emit, string cmd, out List<string> data)
+        {
+            string file = args.LastOrDefault(a => !a.StartsWith("-"));
+            if (file == null)
+            {
+                if (pipeInput != null) { data = pipeInput; return true; }
+                emit($"{cmd} : donne un fichier (ou utilise un pipe : cat auth.log | {cmd}).");
+                data = null;
+                return false;
+            }
+            if (!Vm.TryReadFile(file, out string realName, out string content))
+            {
+                emit($"{cmd}: {file}: fichier introuvable. Tape  ls  pour voir les fichiers.");
+                data = null;
+                return false;
+            }
+            Guide.OnFileRead(realName);
+            data = content.Split('\n').ToList();
+            return true;
+        }
 
         /// <summary>Complétion par Tab : complète une commande ou un nom de fichier/utilisateur.</summary>
         public string Complete(string rawInput)
@@ -661,6 +853,7 @@ namespace PatchRoom.Terminal
         {
             if (args.Length == 0) { Print("Il manque le nom de l'utilisateur. Exemple :  passwd karim"); return; }
             if (!Vm.UserExists(args[0])) { Print($"passwd: l'utilisateur '{args[0]}' n'existe pas sur ce serveur."); return; }
+            if (mission.IsProtectedAccount(args[0])) { Print($"passwd: le compte '{args[0]}' est réservé à un service essentiel."); return; }
 
             passwdUser = args[0];
             passwdStep = PasswdStep.NewPassword;
@@ -802,6 +995,11 @@ namespace PatchRoom.Terminal
                 if (!ok) missing++;
                 Print((ok ? "  [x] " : "  [ ] ") + o.Label);
             }
+            if (!InvestigationDone)
+            {
+                missing++;
+                Print("  [ ] Enquête à compléter : " + (Guide.Enabled ? Guide.CurrentTitle : Guide.CurrentInstruction));
+            }
             if (missing == 0)
             {
                 Print(completionAnnounced
@@ -809,7 +1007,7 @@ namespace PatchRoom.Terminal
                     : "[OK] Tout est réglé ! Le ticket est validé.");
                 return;
             }
-            Print($"ATTENTION : il reste {missing} chose(s) à faire avant de valider. Bloqué ? tape  indice");
+            Print($"ATTENTION : il reste {missing} chose(s) à faire avant de valider." + (Guide.Enabled ? " Bloqué ? tape  indice" : ""));
         }
 
         void ShowMission()
@@ -834,14 +1032,25 @@ namespace PatchRoom.Terminal
                 Print(text);
             }
 
-            if (completionAnnounced || !mission.IsComplete) return;
+            if (completionAnnounced || mission.Archived) return;
+            if (!ReadyToComplete)
+            {
+                if (mission.IsComplete && !InvestigationDone && !Guide.Enabled)
+                    Print("[INFO] Correctifs appliqués, mais l'enquête du ticket est incomplète (tape  verifier  pour voir ce qu'il faut consulter).");
+                return;
+            }
             completionAnnounced = true;
 
             Print("");
             Print("==================================================================");
             Print($"                  MISSION RÉUSSIE  -  Ticket #{mission.Id}");
             Print("==================================================================");
-            Print(mission.Lesson);
+            if (mission.Data.debrief != null && mission.Data.debrief.Length > 0)
+            {
+                Print(string.Join("\n", mission.Data.debrief));
+                Print("Tape  cours  pour revoir la fiche de cours.");
+            }
+            else Print(mission.Lesson);
             Print("");
             Print(Guide.HintsUsed == 0
                 ? "Score : sans aucun indice. Excellent !"

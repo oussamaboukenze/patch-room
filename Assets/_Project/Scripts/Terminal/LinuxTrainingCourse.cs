@@ -29,21 +29,26 @@ namespace PatchRoom.Terminal
 
         public int ModuleCount => modules.Count;
         public int ModuleIndex => moduleIndex;
+        public string ModuleTitle => AllModulesDone ? "" : modules[moduleIndex].title;
         public bool AllModulesDone => moduleIndex >= modules.Count;
-        public bool InExam => examMode;
+        public bool InExam => examMode && !examFinished;
+        public int ExamTasksDone => exam?.Count(task => task.done) ?? 0;
+        public int ExamTaskCount => exam?.Count ?? 0;
+        public int? ExamScore { get; private set; }
+        public const int PassingScore = 8;
 
         /// <summary>Démarre la formation au module donné (progression sauvegardée).</summary>
-        public LinuxTraining(int startModule)
+        public LinuxTraining(int startModule, bool introDone = false)
         {
             BuildTrainingWorld();
+            if (startModule == 0 && introDone) exerciseIndex = 1;
             modules = BuildModules();
             moduleIndex = Math.Max(0, Math.Min(startModule, modules.Count));
             Print("PatchRoom Academy - FORMATION LINUX");
             Print("==================================================================");
-            Print("Avant de travailler pour de vrais clients, tu apprends les commandes Linux.");
+            Print("Fais les exercices dans l'ordre indiqué. Les six modules puis l'examen débloquent le Terminal.");
             Print("Chaque module : un petit cours, puis des exercices dans ce terminal.");
-            Print("La barre jaune en haut te dit quoi faire.  indice  si tu bloques,  cours  pour relire,  help  pour les commandes.");
-            Print("À la fin : un EXAMEN pratique (8 tâches réussies sur 10). Ensuite, les clients pourront t'écrire.");
+            Print("Suis la consigne affichée au-dessus du terminal. Cours et Indice restent accessibles pendant les exercices.");
             Print("==================================================================");
             Print("");
             if (AllModulesDone) { Print("Tous les modules sont faits ! Tape  examen  pour passer l'examen final."); return; }
@@ -72,8 +77,8 @@ namespace PatchRoom.Terminal
         {
             get
             {
-                if (examMode) return "EXAMEN : fais les 10 tâches (tape  examen  pour revoir la liste), sans indice. Tape  terminer  quand tu as fini.";
-                if (AllModulesDone) return "BRAVO, les 6 modules sont faits ! Tape  examen  pour passer l'examen final.";
+                if (InExam) return "Résous les tâches dans l'ordre de ton choix, puis rends l'examen.";
+                if (AllModulesDone) return null;
                 var e = modules[moduleIndex].exercises[exerciseIndex];
                 return $"EXERCICE {exerciseIndex + 1}/{modules[moduleIndex].exercises.Count} :  {e.instruction}     (bloqué ? tape  indice)";
             }
@@ -96,6 +101,25 @@ namespace PatchRoom.Terminal
             if (AllModulesDone) return;
             var e = modules[moduleIndex].exercises[exerciseIndex];
             Print($">> EXERCICE {exerciseIndex + 1} : {e.instruction}");
+        }
+
+        void RestartModule()
+        {
+            if (AllModulesDone)
+            {
+                Print("Les modules sont terminés. Tape examen pour commencer une nouvelle tentative.");
+                return;
+            }
+
+            bool introDone = moduleIndex == 0 && exerciseIndex > 0;
+            ResetMachine("academy");
+            BuildTrainingWorld();
+            exerciseIndex = introDone ? 1 : 0;
+            hintLevel = 0;
+            lines.Clear();
+            Print("Module recommencé. Les modules déjà terminés sont conservés.");
+            PrintLesson();
+            PrintExercise();
         }
 
         int hintLevel;
@@ -124,6 +148,7 @@ namespace PatchRoom.Terminal
             Print("");
             hintLevel = 0;
             exerciseIndex++;
+            if (moduleIndex == 0 && exerciseIndex == 1) IntroCompleted?.Invoke();
             if (exerciseIndex < m.exercises.Count) { PrintExercise(); return; }
 
             // module terminé
@@ -144,7 +169,7 @@ namespace PatchRoom.Terminal
         // Petites aides pour écrire les exercices
         bool Did(string cmd) => lastOk && lastCmd == cmd;
         bool DidWith(string cmd, string arg) => Did(cmd) && lastArgs.Any(x => x == arg || (arg.StartsWith("-") && x.StartsWith("-") && !x.StartsWith("--") && x.IndexOf(arg[1]) > 0));
-        bool Answered(params string[] ok) => answers.Count > 0 && ok.Contains(answers.Last());
+        bool Answered(params string[] ok) => (Did("reponse") || Did("réponse")) && answers.Count > 0 && ok.Contains(answers.Last());
         string H(string rel) => Home + "/" + rel;
 
         // ---------- Le "monde" d'entraînement ----------
@@ -216,21 +241,23 @@ namespace PatchRoom.Terminal
                 },
                 exercises = new List<Exercise>
                 {
+                    new Exercise { instruction = "Lis le journal : cat logs/auth.log", hint = "Tape cat logs/auth.log pour afficher les connexions.", done = () => Did("cat") && lastArgs.Any(x => Resolve(x) == H("logs/auth.log")),
+                                   explanation = "Un journal de connexions indique quand et comment un compte a été utilisé." },
                     new Exercise { instruction = "pwd", hint = "La commande qui affiche le dossier actuel a 3 lettres.", done = () => Did("pwd"),
                                    explanation = "/home/stagiaire, c'est ton dossier personnel (~)." },
                     new Exercise { instruction = "ls", hint = "Liste ce qu'il y a ici : 2 lettres.", done = () => Did("ls") && cwd == Home,
                                    explanation = "Tu vois des fichiers (bienvenue.txt) et des dossiers (documents/, logs/, secrets/)." },
-                    new Exercise { instruction = "cd documents", hint = "cd + le nom du dossier.", done = () => cwd == H("documents"),
+                    new Exercise { instruction = "cd documents", hint = "cd + le nom du dossier.", done = () => Did("cd") && cwd == H("documents"),
                                    explanation = "Regarde l'invite : elle affiche maintenant ~/documents." },
                     new Exercise { instruction = "ls", hint = "Liste le contenu de documents.", done = () => Did("ls") && cwd == H("documents"),
                                    explanation = "Deux fichiers : cv.txt et notes.txt." },
-                    new Exercise { instruction = "cd ..", hint = "Deux points = le dossier du dessus.", done = () => cwd == Home,
+                    new Exercise { instruction = "cd ..", hint = "Deux points = le dossier du dessus.", done = () => Did("cd") && cwd == Home,
                                    explanation = "Tu es remonté dans ~." },
                     new Exercise { instruction = "ls -a", hint = "ls avec l'option -a (all = tout).", done = () => DidWith("ls", "-a"),
                                    explanation = ".config_secret était caché ! Sur un serveur piraté, cherche toujours les fichiers cachés." },
-                    new Exercise { instruction = "cd /tmp", hint = "Un chemin qui commence par / part de la racine.", done = () => cwd == "/tmp",
+                    new Exercise { instruction = "cd /tmp", hint = "Un chemin qui commence par / part de la racine.", done = () => Did("cd") && cwd == "/tmp",
                                    explanation = "/tmp est le dossier temporaire : tout le monde peut y écrire... les pirates aussi." },
-                    new Exercise { instruction = "cd ~", hint = "Le tilde ~ = ton dossier personnel.", done = () => cwd == Home && visited.Contains("/tmp"),
+                    new Exercise { instruction = "cd ~", hint = "Le tilde ~ = ton dossier personnel.", done = () => Did("cd") && cwd == Home && visited.Contains("/tmp"),
                                    explanation = "Retour à la maison. Tu sais te déplacer dans Linux !" },
                 },
             },
@@ -251,20 +278,20 @@ namespace PatchRoom.Terminal
                 },
                 exercises = new List<Exercise>
                 {
-                    new Exercise { instruction = "mkdir rapports", hint = "mkdir + nom du dossier.", done = () => IsDir(H("rapports")),
+                    new Exercise { instruction = "mkdir rapports", hint = "mkdir + nom du dossier.", done = () => Did("mkdir") && IsDir(H("rapports")),
                                    explanation = "Le dossier rapports existe (vérifie avec ls)." },
-                    new Exercise { instruction = "touch rapports/notes.txt", hint = "touch + chemin du fichier.", done = () => IsFile(H("rapports/notes.txt")),
+                    new Exercise { instruction = "touch rapports/notes.txt", hint = "touch + chemin du fichier.", done = () => Did("touch") && IsFile(H("rapports/notes.txt")),
                                    explanation = "Fichier vide créé dans rapports." },
                     new Exercise { instruction = "echo \"Premier rapport\" > rapports/notes.txt", hint = "echo, le texte entre guillemets, le signe >, puis le fichier.",
-                                   done = () => IsFile(H("rapports/notes.txt")) && fs[H("rapports/notes.txt")].lines.Any(l => l.ToLowerInvariant().Contains("premier rapport")),
+                                   done = () => Did("echo") && IsFile(H("rapports/notes.txt")) && fs[H("rapports/notes.txt")].lines.Any(l => l.ToLowerInvariant().Contains("premier rapport")),
                                    explanation = "> envoie le résultat d'une commande dans un fichier au lieu de l'écran." },
                     new Exercise { instruction = "cat rapports/notes.txt", hint = "cat + chemin du fichier.", done = () => Did("cat") && lastArgs.Any(x => Resolve(x) == H("rapports/notes.txt")),
                                    explanation = "Ton texte est bien dans le fichier." },
-                    new Exercise { instruction = "cp rapports/notes.txt rapports/copie.txt", hint = "cp source destination.", done = () => IsFile(H("rapports/copie.txt")),
+                    new Exercise { instruction = "cp rapports/notes.txt rapports/copie.txt", hint = "cp source destination.", done = () => Did("cp") && IsFile(H("rapports/copie.txt")),
                                    explanation = "Une copie : pratique avant de modifier un fichier important." },
-                    new Exercise { instruction = "mv rapports/copie.txt rapports/archive.txt", hint = "mv sert aussi à renommer.", done = () => IsFile(H("rapports/archive.txt")) && !IsFile(H("rapports/copie.txt")),
+                    new Exercise { instruction = "mv rapports/copie.txt rapports/archive.txt", hint = "mv sert aussi à renommer.", done = () => Did("mv") && IsFile(H("rapports/archive.txt")) && !IsFile(H("rapports/copie.txt")),
                                    explanation = "copie.txt s'appelle maintenant archive.txt." },
-                    new Exercise { instruction = "rm rapports/archive.txt", hint = "rm + chemin. Réfléchis toujours avant !", done = () => !IsFile(H("rapports/archive.txt")) && removed.Contains(H("rapports/archive.txt")),
+                    new Exercise { instruction = "rm rapports/archive.txt", hint = "rm + chemin. Réfléchis toujours avant !", done = () => Did("rm") && !IsFile(H("rapports/archive.txt")) && removed.Contains(H("rapports/archive.txt")),
                                    explanation = "Supprimé pour de bon. Sur un serveur client : supprime seulement ce qui est malveillant." },
                 },
             },
@@ -325,12 +352,12 @@ namespace PatchRoom.Terminal
                     new Exercise { instruction = "top", hint = "3 lettres, trié par CPU.", done = () => Did("top"), explanation = "Un programme utilise 96 % du processeur : tout le reste rame." },
                     new Exercise { instruction = "reponse 1337   (le PID du programme qui consomme le plus)", hint = "Le premier de la liste de top.", done = () => Answered("1337"),
                                    explanation = "/tmp/jeu_gratuit.sh, PID 1337 : un 'jeu gratuit' qui mine de la cryptomonnaie." },
-                    new Exercise { instruction = "kill 1337", hint = "kill + le PID.", done = () => killed.Contains("/tmp/jeu_gratuit.sh"), explanation = "Programme arrêté... mais il pourrait revenir." },
+                    new Exercise { instruction = "kill 1337", hint = "kill + le PID.", done = () => DidWith("kill", "1337") && killed.Contains("/tmp/jeu_gratuit.sh"), explanation = "Programme arrêté... mais il pourrait revenir." },
                     new Exercise { instruction = "crontab -l", hint = "crontab avec l'option -l (list).", done = () => DidWith("crontab", "-l"),
                                    explanation = "La tâche n°2 relance jeu_gratuit.sh toutes les 5 minutes : c'est la PERSISTANCE. La n°1 est une vraie sauvegarde." },
-                    new Exercise { instruction = "crontab -d 2", hint = "Supprime seulement la ligne du jeu (n°2).", done = () => !cron.Any(c => c.Contains("jeu_gratuit")),
+                    new Exercise { instruction = "crontab -d 2", hint = "Supprime seulement la ligne du jeu (n°2).", done = () => DidWith("crontab", "-d") && !cron.Any(c => c.Contains("jeu_gratuit")),
                                    explanation = "Plus de relance automatique." },
-                    new Exercise { instruction = "rm /tmp/jeu_gratuit.sh", hint = "rm + le chemin complet du fichier.", done = () => !IsFile("/tmp/jeu_gratuit.sh"),
+                    new Exercise { instruction = "rm /tmp/jeu_gratuit.sh", hint = "rm + le chemin complet du fichier.", done = () => DidWith("rm", "/tmp/jeu_gratuit.sh") && !IsFile("/tmp/jeu_gratuit.sh"),
                                    explanation = "Nettoyage complet : programme, relance et fichier. C'est exactement ce que tu feras chez les clients." },
                 },
             },
@@ -356,7 +383,7 @@ namespace PatchRoom.Terminal
                                    explanation = "motsdepasse.txt est en -rw-r--r-- (644) : TOUT LE MONDE peut le lire !" },
                     new Exercise { instruction = "reponse b   (en 644, qui peut lire ?  a = seulement toi,  b = tout le monde)", hint = "Le dernier r de -rw-r--r-- est pour 'les autres'.", done = () => Answered("b"),
                                    explanation = "Exact : r-- pour les autres = tout le monde lit." },
-                    new Exercise { instruction = "chmod 600 secrets/motsdepasse.txt", hint = "chmod, le nombre, puis le fichier.", done = () => IsFile(H("secrets/motsdepasse.txt")) && fs[H("secrets/motsdepasse.txt")].mode == "600",
+                    new Exercise { instruction = "chmod 600 secrets/motsdepasse.txt", hint = "chmod, le nombre, puis le fichier.", done = () => DidWith("chmod", "600") && IsFile(H("secrets/motsdepasse.txt")) && fs[H("secrets/motsdepasse.txt")].mode == "600",
                                    explanation = "Maintenant, seul toi peux le lire et le modifier." },
                     new Exercise { instruction = "ls -l secrets", hint = "Vérifie le changement.", done = () => DidWith("ls", "-l") && fs[H("secrets/motsdepasse.txt")].mode == "600",
                                    explanation = "-rw------- : parfait." },
@@ -381,9 +408,9 @@ namespace PatchRoom.Terminal
                     new Exercise { instruction = "netstat", hint = "7 lettres, commence par net.", done = () => Did("netstat") || Did("ss"), explanation = "3 ports ouverts : 22, 23 et 80." },
                     new Exercise { instruction = "reponse 23   (quel port utilise un ancien protocole NON chiffré ?)", hint = "Regarde la colonne SERVICE.", done = () => Answered("23"),
                                    explanation = "telnet envoie tout en clair, même les mots de passe. On le ferme." },
-                    new Exercise { instruction = "ufw deny 23", hint = "ufw deny + le port.", done = () => blocked.Contains("23"), explanation = "Port 23 fermé." },
+                    new Exercise { instruction = "ufw deny 23", hint = "ufw deny + le port.", done = () => DidWith("ufw", "23") && blocked.Contains("23"), explanation = "Port 23 fermé." },
                     new Exercise { instruction = "last", hint = "4 lettres.", done = () => Did("last"), explanation = "karim s'est connecté depuis l'étranger (203.0.113.66) : c'est l'attaquant." },
-                    new Exercise { instruction = "ufw deny 203.0.113.66", hint = "ufw deny + l'IP de l'attaquant.", done = () => blocked.Contains("203.0.113.66"),
+                    new Exercise { instruction = "ufw deny 203.0.113.66", hint = "ufw deny + l'IP de l'attaquant.", done = () => DidWith("ufw", "203.0.113.66") && blocked.Contains("203.0.113.66"),
                                    explanation = "L'attaquant est bloqué." },
                     new Exercise { instruction = "ufw status", hint = "ufw + status.", done = () => DidWith("ufw", "status"),
                                    explanation = "Tes 2 règles sont actives. Tu connais maintenant toutes les commandes utilisées chez les clients !" },
@@ -413,11 +440,9 @@ namespace PatchRoom.Terminal
             // Nouvel examen : un nouveau "serveur" avec des valeurs au hasard (on ne peut pas apprendre par cœur)
             examMode = true;
             examFinished = false;
+            ExamScore = null;
             examMistakes = 0;
-            answers.Clear(); killed.Clear(); removed.Clear(); visited.Clear();
-            fs.Clear(); procs.Clear(); cron.Clear(); ports.Clear(); blocked.Clear(); logins.Clear();
-            hostname = "examen";
-            cwd = Home;
+            ResetMachine("examen");
             exAttacker = $"{rng.Next(45, 196)}.{rng.Next(1, 255)}.{rng.Next(1, 255)}.{rng.Next(2, 254)}";
             exLegit = $"192.168.1.{rng.Next(10, 60)}";
             exFailCount = rng.Next(6, 15);
@@ -496,14 +521,14 @@ namespace PatchRoom.Terminal
             CheckExamProgress();
             examFinished = true;
             int score = Math.Max(0, exam.Count(t => t.done) - examMistakes);
-            bool passed = score >= 8;
+            ExamScore = score;
+            bool passed = score >= PassingScore;
             Print("==================== RÉSULTAT ====================");
             Print($"Tâches réussies : {exam.Count(t => t.done)}/{exam.Count}   Erreurs : {examMistakes}   SCORE : {score}/10");
             for (int i = 0; i < exam.Count; i++) if (!exam[i].done) Print($"  Manqué : {i + 1}. {exam[i].text}");
             if (passed)
             {
-                Print("FORMATION VALIDÉE ! Tu es prêt à travailler pour de vrais clients.");
-                Print("Ferme cette fenêtre : ton chef t'a écrit dans Mail, et les premiers clients vont arriver.");
+                Print("CERTIFICATION LINUX VALIDÉE ! Ton chef t'a écrit dans Mail.");
             }
             else
             {

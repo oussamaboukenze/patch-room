@@ -20,7 +20,11 @@ namespace PatchRoom.Core
         public int reward, rep;       // calculés quand la mission est réglée
         public string notes = "";     // détails (retard, mode expert...)
         public Mission mission;
+        public string missionFile;
         public TerminalShell shell;   // créé quand on commence à travailler dessus
+        public MissionGuideSave savedGuide;
+        public bool quizPending;
+        public int quizIndex, quizCorrect;
 
         public bool Open => !done && !expired;
         public bool ToCash => done && !paid;
@@ -39,17 +43,23 @@ namespace PatchRoom.Core
         public int reward, rep;
         public string notes;
         public bool personal;
+        public string missionFile;
+        public VmSave machine;
+        public MissionGuideSave guide;
+        public bool quizPending;
+        public int quizIndex, quizCorrect;
     }
 
     /// <summary>
     /// Les tickets de la journée : chaque matin, 2 à 5 clients écrivent (chacun avec son paiement et son heure limite).
     /// Dans Mail, "Travailler sur ce ticket" choisit celui qui s'affiche dans le Terminal.
     /// En retard = paiement réduit. Pas fini le soir = ticket expiré (réputation en baisse).
-    /// Les 4 premières missions sont écrites à la main (JSON), les suivantes sont générées (MissionGenerator).
+    /// Les missions écrites à la main (JSON) précèdent les missions générées (MissionGenerator).
     /// </summary>
     public class MissionManager : MonoBehaviour
     {
-        public string[] missionFiles = { "mission_001", "mission_002", "mission_003", "mission_004", "mission_005", "mission_006", "mission_007", "mission_008", "mission_009", "mission_010" };
+        public string[] missionFiles = { "mission_001", "mission_002", "mission_003", "mission_004", "mission_005", "mission_006",
+                                         "mission_007", "mission_008", "mission_009", "mission_010", "mission_011", "mission_012" };
         public float latePenalty = 0.4f;          // -40 % de paiement si en retard
         public int quizBonusPerAnswer = 50;
         public int expiredPenalty = 5;            // réputation perdue par ticket non traité
@@ -88,12 +98,11 @@ namespace PatchRoom.Core
         public const int PersonalBase = 900;
         public string[] personalFiles = { "mission_perso_001", "mission_perso_002" };
 
-        Mission LoadMission(int number)
+        Mission LoadMission(int number, string missionFile = null)
         {
             if (number >= PersonalBase) return MissionLoader.Load(personalFiles[(number - PersonalBase) % personalFiles.Length]);
-            int index = number - 1;
-            if (index < missionFiles.Length) return MissionLoader.Load(missionFiles[index]);
-            return new Mission(MissionGenerator.Generate(index));
+            if (!string.IsNullOrEmpty(missionFile)) return MissionLoader.Load(missionFile);
+            return new Mission(MissionGenerator.Generate(number - 1));
         }
 
         // ---------- Journée ----------
@@ -128,19 +137,21 @@ namespace PatchRoom.Core
         }
 
         /// <summary>
-        /// Formation Linux validée : les premiers clients écrivent aujourd'hui s'il reste assez de temps
-        /// (3 clients entre maintenant et 18:00), sinon demain matin.
+        /// La certification débloque le ticket d'introduction pendant les heures de travail.
         /// </summary>
-        public bool StartAfterTraining()
+        public void StartAfterTraining()
         {
-            if (day == null || day.Minutes > WorkEnd - 90f) return false;
+            if (!state.CanWork || day == null || day.Minutes < WorkStart || day.Minutes >= WorkEnd || NextNumber != 1) return;
             Pending.Clear();
             float now = day.Minutes;
-            Pending.Add(now + 3f);
-            Pending.Add(Mathf.Lerp(now + 40f, WorkEnd - 30f, 0.35f + (float)rng.NextDouble() * 0.2f));
-            Pending.Add(Mathf.Lerp(now + 60f, WorkEnd - 15f, 0.7f + (float)rng.NextDouble() * 0.3f));
+            Pending.Add(now);
+            if (now <= WorkEnd - 90f)
+            {
+                Pending.Add(Mathf.Lerp(now + 40f, WorkEnd - 30f, 0.35f + (float)rng.NextDouble() * 0.2f));
+                Pending.Add(Mathf.Lerp(now + 60f, WorkEnd - 15f, 0.7f + (float)rng.NextDouble() * 0.3f));
+            }
             Pending.Sort();
-            return true;
+            CheckArrivals();
         }
 
         /// <summary>
@@ -172,7 +183,7 @@ namespace PatchRoom.Core
         /// <summary>Les clients dont l'heure est arrivée écrivent maintenant.</summary>
         void CheckArrivals()
         {
-            if (day == null) return;
+            if (day == null || !state.CanWork) return;
             if (Outage.NoInternet) return;   // pas d'internet : les emails arriveront quand la connexion revient
             while (Pending.Count > 0 && day.Minutes >= Pending[0])
             {
@@ -190,7 +201,8 @@ namespace PatchRoom.Core
 
         Ticket CreateTicket(int number, float arrival)
         {
-            var m = LoadMission(number);
+            string missionFile = number <= missionFiles.Length ? missionFiles[number - 1] : null;
+            var m = LoadMission(number, missionFile);
             if (m == null) return null;
 
             // Heure limite : entre 2 h 30 et 4 h 30 après l'email (le 1er ticket du jeu laisse toute la journée)
@@ -201,6 +213,7 @@ namespace PatchRoom.Core
             {
                 number = number,
                 mission = m,
+                missionFile = missionFile,
                 pay = m.Data.reward > 0 ? m.Data.reward : 500,
                 deadline = Mathf.Max(now + 120f, Mathf.Round(deadline / 30f) * 30f)
             };
@@ -227,12 +240,24 @@ namespace PatchRoom.Core
             if (t == null) return;
             if (t.shell == null)
             {
-                t.shell = new TerminalShell(t.mission, showWelcome: t.number == 1, expert: state.expertMode);
+                t.shell = new TerminalShell(t.mission, showWelcome: t.number == 1 && t.savedGuide == null,
+                    expert: state.expertMode && t.number != 1);
+                if (t.savedGuide != null)
+                {
+                    t.shell.Guide.Restore(t.savedGuide);
+                    t.savedGuide = null;
+                }
+                var captured = t;
                 if (!t.done)   // ticket déjà réglé (partie chargée) : on ne repaie pas
                 {
-                    var captured = t;
                     t.shell.MissionCompleted += () => OnMissionCompleted(captured);
                     t.shell.QuizFinished += (c, n) => OnQuizFinished(captured, c, n);
+                }
+                else if (t.quizPending)
+                {
+                    t.shell.QuizFinished += (c, n) => OnQuizFinished(captured, c, n);
+                    t.shell.ResumeQuiz(t.quizIndex, t.quizCorrect);
+                    t.quizPending = false;
                 }
             }
             ActiveTicket = t;
@@ -451,12 +476,17 @@ namespace PatchRoom.Core
         public List<TicketSave> SaveTickets() => Today.Select(t => new TicketSave
         {
             number = t.number, pay = t.pay, deadline = t.deadline, done = t.done, expired = t.expired, late = t.late,
-            paid = t.paid, reward = t.reward, rep = t.rep, notes = t.notes, personal = t.personal
+            paid = t.paid, reward = t.reward, rep = t.rep, notes = t.notes, personal = t.personal, missionFile = t.missionFile,
+            machine = t.Open ? t.mission.Machine.Snapshot() : null,
+            guide = t.Open ? t.shell?.Guide.Snapshot() ?? t.savedGuide : null,
+            quizPending = t.done && (t.shell != null ? t.shell.QuizActive : t.quizPending),
+            quizIndex = t.shell != null && t.shell.QuizActive ? t.shell.QuizIndex : t.quizIndex,
+            quizCorrect = t.shell != null && t.shell.QuizActive ? t.shell.QuizCorrect : t.quizCorrect
         }).ToList();
 
         public int ActiveNumber => ActiveTicket?.number ?? 0;
 
-        /// <summary>Recharge les tickets du jour. Les missions en cours repartent de zéro.</summary>
+        /// <summary>Recharge les tickets, leurs machines et la progression du guide.</summary>
         public void Restore(List<TicketSave> saved, int activeNumber, int nextNumber, int completed, List<float> pending = null)
         {
             Today.Clear();
@@ -466,15 +496,25 @@ namespace PatchRoom.Core
             Completed = completed;
             foreach (var s in saved ?? new List<TicketSave>())
             {
-                var m = LoadMission(s.number);
+                if (s.number < 1) continue;
+                // Avant l'enregistrement du fichier source, seuls les tickets 001 à 010 étaient écrits à la main.
+                string missionFile = s.missionFile;
+                if (string.IsNullOrEmpty(missionFile) && s.number <= 10 && s.number <= missionFiles.Length)
+                    missionFile = missionFiles[s.number - 1];
+                var m = LoadMission(s.number, missionFile);
                 if (m == null) continue;
                 m.Archived = s.done;
+                if (s.machine != null && s.machine.nextPid > 0) m.Machine.Restore(s.machine);
                 // Anciennes sauvegardes : un ticket "done" sans montant était déjà payé
                 bool paid = s.paid || (s.done && s.reward <= 0);
                 Today.Add(new Ticket { number = s.number, mission = m, pay = s.pay, deadline = s.deadline, done = s.done, expired = s.expired, late = s.late,
-                                       paid = paid, reward = s.reward, rep = s.rep, notes = s.notes ?? "", personal = s.personal || s.number >= PersonalBase });
+                                       paid = paid, reward = s.reward, rep = s.rep, notes = s.notes ?? "", personal = s.personal || s.number >= PersonalBase,
+                                       missionFile = missionFile, savedGuide = s.guide != null && s.guide.captured ? s.guide : null,
+                                       quizPending = s.done && s.quizPending, quizIndex = s.quizIndex, quizCorrect = s.quizCorrect });
             }
-            var active = Today.FirstOrDefault(t => t.number == activeNumber && t.Open) ?? Today.FirstOrDefault(t => t.Open) ?? Today.LastOrDefault();
+            var active = Today.FirstOrDefault(t => t.number == activeNumber && (t.Open || t.quizPending))
+                      ?? Today.FirstOrDefault(t => t.Open || t.quizPending)
+                      ?? Today.LastOrDefault();
             if (active != null) Select(active.number);
         }
     }

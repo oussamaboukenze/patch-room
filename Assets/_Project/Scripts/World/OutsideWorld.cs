@@ -218,6 +218,7 @@ namespace PatchRoom.World
 
         void Update()
         {
+            if (!IsOutside && !titleView) return;
             UpdateTrafficLights();
             RefreshPriceTags();
             if (!IsOutside || titleView) return;
@@ -417,6 +418,7 @@ namespace PatchRoom.World
 
             BuildStore();
             if (streetArtPreview) BuildStreetArtDetails();
+            StreetModels.Place("FireHydrant", root, new Vector3(14.6f, 0f, -12.55f), Quaternion.Euler(0, 23f, 0));
         }
 
         void BuildStreetArtDetails()
@@ -473,6 +475,9 @@ namespace PatchRoom.World
                     new Vector3(1.5f + Hash01((int)x) * 1.7f, 0.002f, 0.48f), repair, false);
                 patch.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+            var stains = StreetDetails.Wear(false);
+            foreach (float x in new[] { 10.8f, 16.2f, 24.3f, -8f })
+                Box("Parking wear", new Vector3(x,-.066f,-10.9f),new Vector3(1.7f,.002f,.84f),stains,false);
         }
 
         // ---------------------------------------------------------------------
@@ -504,11 +509,12 @@ namespace PatchRoom.World
             }
 
             // Marquages : ligne centrale discontinue, lignes de stop, passage piéton
+            var roadPaint = StreetDetails.Wear(true);
             for (float x = -78f; x < 78f; x += 5f)
                 if (x + 1.25f < CrossX0 - 1f || x - 1.25f > CrossX1 + 1f)
                     Box("Line", new Vector3(x, -0.066f, -8f), new Vector3(2.5f, 0.01f, 0.14f), white, false);
             for (int i = 0; i < 7; i++)
-                Box("Zebra", new Vector3(CrossX0 + 0.3f + i * 0.85f, -0.066f, -8f), new Vector3(0.5f, 0.01f, 7.4f), white, false);
+                Box("Zebra", new Vector3(CrossX0 + 0.3f + i * 0.85f, -0.066f, -8f), new Vector3(0.5f, 0.01f, 7.4f), roadPaint, false);
             Box("StopLine", new Vector3(CrossX0 - 1.2f, -0.066f, -6f), new Vector3(0.3f, 0.01f, 3.8f), white, false);
             Box("StopLine", new Vector3(CrossX1 + 1.2f, -0.066f, -10f), new Vector3(0.3f, 0.01f, 3.8f), white, false);
 
@@ -854,7 +860,8 @@ namespace PatchRoom.World
                 y += 0.78f; r *= 0.95f;
             }
             Sphere("Crown", new Vector3(0, y, 0), new Vector3(0.5f, 0.5f, 0.5f), Mat(new Color(0.4f, 0.32f, 0.2f), 0.1f), tree);
-            for (int k = 0; k < 12; k++)
+            if (streetArtPreview) StreetDetails.PalmCrown(tree, y, seed);
+            else for (int k = 0; k < 12; k++)
             {
                 var pivot = new GameObject("Frond").transform;
                 pivot.SetParent(tree, false);
@@ -985,6 +992,9 @@ namespace PatchRoom.World
                 Box("Leg", new Vector3(x, 0.22f, 0), new Vector3(0.06f, 0.45f, 0.45f), metal, false, g);
                 Box("BackLeg", new Vector3(x, 0.65f, 0.27f), new Vector3(0.06f, 0.5f, 0.05f), metal, false, g);
             }
+            var original = g.GetComponentsInChildren<Renderer>();
+            if (StreetModels.Place("Bench", g, Vector3.zero, Quaternion.identity))
+                foreach (var renderer in original) renderer.enabled = false;
         }
 
         void Bin(Vector3 p)
@@ -1870,7 +1880,7 @@ namespace PatchRoom.World
     /// <summary>Un produit en rayon : [E] = le mettre dans le panier.</summary>
     public class ShopItem : Interactable
     {
-        public FoodItem food;
+        [System.NonSerialized] public FoodItem food;
 
         public override string Prompt
         {

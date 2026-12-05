@@ -296,12 +296,9 @@ namespace PatchRoom.Core
 
         /// <summary>Email du chef au début d'une nouvelle partie : la formation Linux d'abord.</summary>
         public const string TrainingMailFr =
-                "Bonjour et bienvenue !\n\nAvant de te confier des clients, tu dois connaître les commandes Linux.\n\n" +
-                "Sur le bureau du PC, ouvre l'icône FORMATION (en haut à gauche) :\n" +
-                "- 6 petits modules : se repérer, fichiers, logs, programmes, droits, réseau ;\n" +
-                "- dans chaque module, un cours puis des exercices dans un terminal d'entraînement ;\n" +
-                "- à la fin, un examen pratique : 8 tâches réussies sur 10.\n\n" +
-                "Ensuite seulement, les clients pourront t'écrire. Tu as toute la journée, prends ton temps.\n\n" +
+                "Bonjour et bienvenue !\n\nFormation s'ouvre à ta première connexion au PC. " +
+                "Suis les exercices des six modules dans l'ordre, puis réussis l'examen final.\n\n" +
+                "Tu pourras ensuite ouvrir le Terminal et traiter ton premier ticket.\n\n" +
                 "Ton chef, M. Chraibi";
 
         /// <summary>Texte d'origine (français) de l'email de bienvenue : la traduction est dans LocTable.</summary>

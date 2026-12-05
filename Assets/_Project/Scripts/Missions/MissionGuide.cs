@@ -4,6 +4,14 @@ using System.Linq;
 
 namespace PatchRoom.Missions
 {
+    [Serializable]
+    public class MissionGuideSave
+    {
+        public string[] commandsRun, filesRead, grepLines;
+        public int announcedStep, hintStep, hintLevel, hintsUsed;
+        public bool captured, enabled, wasEverEnabled;
+    }
+
     /// <summary>
     /// Guide pas à pas pour débutants, lu depuis les "steps" du JSON de la mission.
     /// Dit quoi faire ensuite, explique chaque étape réussie, donne des indices sur 3 niveaux.
@@ -46,6 +54,26 @@ namespace PatchRoom.Missions
             this.mission = mission;
             steps = mission.Data.steps ?? new StepData[0];
             WasEverEnabled = true;   // remis à false si la mission commence en mode expert
+        }
+
+        public MissionGuideSave Snapshot() => new MissionGuideSave
+        {
+            commandsRun = commandsRun.ToArray(), filesRead = filesRead.ToArray(), grepLines = grepLines.ToArray(),
+            announcedStep = announcedStep, hintStep = hintStep, hintLevel = hintLevel, hintsUsed = HintsUsed,
+            captured = true, enabled = enabled, wasEverEnabled = WasEverEnabled
+        };
+
+        public void Restore(MissionGuideSave saved)
+        {
+            commandsRun.UnionWith(saved.commandsRun);
+            filesRead.UnionWith(saved.filesRead);
+            grepLines.AddRange(saved.grepLines);
+            announcedStep = saved.announcedStep;
+            hintStep = saved.hintStep;
+            hintLevel = saved.hintLevel;
+            HintsUsed = saved.hintsUsed;
+            enabled = saved.enabled;
+            WasEverEnabled = saved.wasEverEnabled;
         }
 
         // ---------- Ce que le terminal nous signale ----------
@@ -130,6 +158,7 @@ namespace PatchRoom.Missions
             }
 
             var hints = steps[step].hints;
+            if (hints == null || hints.Length == 0) return "Aucun indice pour cette étape.";
             int level = Math.Min(hintLevel, hints.Length - 1);
             if (hintLevel < hints.Length - 1) hintLevel++;
             HintsUsed++;

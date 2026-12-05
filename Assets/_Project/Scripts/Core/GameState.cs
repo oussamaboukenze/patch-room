@@ -103,6 +103,7 @@ namespace PatchRoom.Core
         public bool trainingRequired = true;
         public bool linuxCertified;
         public int trainingModule;        // modules déjà terminés (0 à 6)
+        public bool trainingIntroDone;
 
         /// <summary>Les clients peuvent écrire seulement si la formation est validée (ou pas obligatoire).</summary>
         public bool CanWork => !trainingRequired || linuxCertified;

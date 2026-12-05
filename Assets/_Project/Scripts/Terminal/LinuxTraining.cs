@@ -45,6 +45,22 @@ namespace PatchRoom.Terminal
         bool lastSudo;
         readonly List<string> answers = new List<string>();
 
+        void ResetMachine(string name)
+        {
+            answers.Clear();
+            killed.Clear();
+            removed.Clear();
+            visited.Clear();
+            fs.Clear();
+            procs.Clear();
+            cron.Clear();
+            ports.Clear();
+            blocked.Clear();
+            logins.Clear();
+            hostname = name;
+            cwd = Home;
+        }
+
         // ---------- Affichage ----------
         readonly List<string> lines = new List<string>();
         readonly List<string> history = new List<string>();
@@ -55,6 +71,7 @@ namespace PatchRoom.Terminal
 
         /// <summary>Module terminé (numéro du module suivant, 0 à 6). 6 = tous faits : l'examen est disponible.</summary>
         public event Action<int> ModuleCompleted;
+        public event Action IntroCompleted;
         /// <summary>Examen terminé : (tâches réussies, nombre de tâches, réussi ?).</summary>
         public event Action<int, int, bool> ExamFinished;
 
@@ -224,7 +241,7 @@ namespace PatchRoom.Terminal
         {
             "help", "aide", "man", "pwd", "ls", "cd", "mkdir", "touch", "cat", "head", "tail", "grep", "wc", "sort", "uniq",
             "echo", "cp", "mv", "rm", "chmod", "whoami", "hostname", "ps", "top", "kill", "crontab", "netstat", "ss",
-            "ufw", "last", "history", "clear", "reponse", "cours", "exercice", "indice", "examen", "terminer", "sudo"
+            "ufw", "last", "history", "clear", "reponse", "cours", "exercice", "indice", "recommencer", "examen", "terminer", "sudo"
         };
 
         bool Run(string cmd, List<string> a, List<string> input, List<string> o, bool sudo)
@@ -262,6 +279,7 @@ namespace PatchRoom.Terminal
                 case "cours": PrintLesson(); return true;
                 case "exercice": PrintExercise(); return true;
                 case "indice": o.Add(Hint()); return true;
+                case "recommencer": RestartModule(); return true;
                 case "examen": StartExam(); return true;
                 case "terminer": FinishExam(); return true;
                 default:
@@ -640,7 +658,8 @@ namespace PatchRoom.Terminal
             o.Add("  Programmes      : ps  top  kill  crontab -l  crontab -d N");
             o.Add("  Droits          : whoami  sudo  chmod");
             o.Add("  Réseau          : netstat  ufw  last");
-            o.Add("  Formation       : cours  exercice  indice  reponse ...  examen  terminer  clear  history");
+            o.Add("  Formation       : cours  exercice  indice  recommencer  examen  terminer");
+            o.Add("  Terminal        : reponse ...  clear  history");
         }
     }
 }

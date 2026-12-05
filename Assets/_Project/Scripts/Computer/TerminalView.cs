@@ -19,6 +19,7 @@ namespace PatchRoom.Computer
 
         /// <summary>Texte affiché quand rien ne tourne dans le terminal.</summary>
         public string EmptyText { get; set; }
+        public bool ShowObjectives { get; set; } = true;
 
         float focusedSince;
         string input = "";
@@ -178,11 +179,11 @@ namespace PatchRoom.Computer
         }
 
         /// <summary>Tape une commande comme si le joueur l'avait écrite (bouton "Vérifier"...).</summary>
-        public void RunCommand(string command)
+        public void RunCommand(string command, bool preserveInput = false)
         {
             if (Shell == null) return;
             Shell.Submit(command);
-            SetInput("");
+            if (!preserveInput) SetInput("");
             historyIndex = -1;
             scrollOffset = 0;
         }
@@ -219,6 +220,24 @@ namespace PatchRoom.Computer
             }
 
             // Objectifs
+            float top = ShowObjectives ? DrawObjectives(area, pad, lineHeight) : area.y;
+
+            // Guide pour débutants
+            string stepLabel = Shell.GuideText;
+            if (stepLabel != null)
+            {
+                float guideWidth = area.width - 2 * pad;
+                float guideHeight = guideStyle.CalcHeight(new GUIContent(stepLabel), guideWidth) + 12;
+                GUI.DrawTexture(new Rect(area.x, top, area.width, guideHeight), guidePanel);
+                GUI.Label(new Rect(area.x + pad, top + 6, guideWidth, guideHeight), stepLabel, guideStyle);
+                top += guideHeight;
+            }
+
+            DrawConsole(area, pad, lineHeight, top + 8);
+        }
+
+        float DrawObjectives(Rect area, float pad, float lineHeight)
+        {
             float barY = area.y;
             GUI.DrawTexture(new Rect(area.x, barY, area.width, lineHeight + 8), panel);
             // Le chrono est dessiné à droite : on garde sa place pour ne pas cacher les objectifs
@@ -226,14 +245,12 @@ namespace PatchRoom.Computer
             float statusWidth = string.IsNullOrEmpty(status) ? 0f : titleStyle.CalcSize(new GUIContent(status)).x + 2 * pad + 12;
             GUI.BeginGroup(new Rect(area.x, barY, area.width - statusWidth, lineHeight + 8));
             float x = pad;
-            barY -= barY;   // coordonnées locales dans le groupe
-            x = DrawInline(x, barY + 4, lineHeight, Shell.HeaderTitle, titleStyle);
+            x = DrawInline(x, 4, lineHeight, Shell.HeaderTitle, titleStyle);
             foreach (var item in Shell.HeaderItems)
-                x = DrawInline(x, barY + 4, lineHeight, (item.Value ? "[x] " : "[ ] ") + item.Key, item.Value ? okStyle : textStyle);
+                x = DrawInline(x, 4, lineHeight, (item.Value ? "[x] " : "[ ] ") + item.Key, item.Value ? okStyle : textStyle);
             if (Shell.HeaderDone != null)
-                DrawInline(x, barY + 4, lineHeight, Shell.HeaderDone, titleStyle);
+                DrawInline(x, 4, lineHeight, Shell.HeaderDone, titleStyle);
             GUI.EndGroup();
-            barY = area.y;
 
             if (!string.IsNullOrEmpty(status))
             {
@@ -244,27 +261,17 @@ namespace PatchRoom.Computer
                 GUI.Label(new Rect(sr.x + 6, barY + 4, sw + 4, lineHeight), status, st);
             }
 
-            // Guide pour débutants
-            float top = barY + lineHeight + 8;
-            string stepLabel = Shell.GuideText;
-            if (stepLabel != null)
-            {
+            return barY + lineHeight + 8;
+        }
 
-                float guideWidth = area.width - 2 * pad;
-                float guideHeight = guideStyle.CalcHeight(new GUIContent(stepLabel), guideWidth) + 12;
-                GUI.DrawTexture(new Rect(area.x, top, area.width, guideHeight), guidePanel);
-                GUI.Label(new Rect(area.x + pad, top + 6, guideWidth, guideHeight), stepLabel, guideStyle);
-                top += guideHeight;
-            }
-
-            // Lignes du terminal (défilement à la molette + retour à la ligne)
+        void DrawConsole(Rect area, float pad, float lineHeight, float top)
+        {
             if (Shell != lastShell)
             {
                 lastShell = Shell;
                 scrollOffset = 0;
             }
 
-            top += 8;
             float width = area.width - 2 * pad;
             var lines = Shell.Lines;
             var outputArea = new Rect(area.x, top, area.width, area.yMax - top - pad);
@@ -282,6 +289,7 @@ namespace PatchRoom.Computer
             string typed = Shell.IsSecretInput ? new string('*', input.Length) : input;
             string promptLine = Shell.Prompt + typed + " ";   // espace final : place du curseur en fin de ligne
             float promptHeight = Mathf.Max(lineHeight, textStyle.CalcHeight(new GUIContent(promptLine), width));
+            promptHeight = Mathf.Min(promptHeight, Mathf.Max(lineHeight, area.yMax - top - pad));
             float promptY = area.yMax - pad - promptHeight;
             var promptRect = new Rect(area.x + pad, promptY, width, promptHeight);
             GUI.Label(promptRect, promptLine, textStyle);

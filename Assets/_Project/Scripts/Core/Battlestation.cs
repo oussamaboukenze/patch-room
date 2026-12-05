@@ -61,6 +61,7 @@ namespace PatchRoom.Core
             var dark = Mat(new Color(0.07f, 0.07f, 0.08f), 0.55f);
             var black = Mat(new Color(0.03f, 0.03f, 0.035f), 0.7f);
             var off = Mat(new Color(0.02f, 0.02f, 0.025f), 0.95f);
+            BuildWorkArea(desk, dark);
 
             // --- Tapis de bureau et clavier mécanique (touches + éclairage dessous)
             Box("DeskMat", desk, new Vector3(0.02f, 0.777f, -0.1f), new Vector3(1.05f, 0.004f, 0.42f),
@@ -139,11 +140,10 @@ namespace PatchRoom.Core
                 sign.name = "NeonSign";
                 Object.Destroy(sign.GetComponent<Collider>());
                 sign.transform.SetParent(desk, false);
-                sign.transform.localPosition = new Vector3(0f, 1.95f, 0.975f);
-                sign.transform.localRotation = Quaternion.Euler(0, 180f, 0);   // face à la pièce
+                sign.transform.localPosition = new Vector3(0f, 1.95f, 0.915f);
                 sign.transform.localScale = new Vector3(0.6f, 0.6f, 1f);
                 sign.GetComponent<Renderer>().sharedMaterial = Materials.EmissiveTexture(logo, 1.6f);
-                Box("SignFrame", desk, new Vector3(0f, 1.95f, 0.985f), new Vector3(0.64f, 0.64f, 0.015f), black);
+                Box("SignFrame", desk, new Vector3(0f, 1.95f, 0.925f), new Vector3(0.64f, 0.64f, 0.015f), black);
                 var glow = new GameObject("SignGlow").AddComponent<Light>();
                 glow.transform.SetParent(desk, false);
                 glow.transform.localPosition = new Vector3(0f, 1.9f, 0.7f);
@@ -162,6 +162,82 @@ namespace PatchRoom.Core
             BuildChair(room, desk);
         }
 
+        static void BuildWorkArea(Transform desk, Material dark)
+        {
+            var felt = Materials.Textured(ProceduralTextures.Fabric(), new Vector2(4f, 4f),
+                new Color(0.16f, 0.21f, 0.23f), 0.16f, ProceduralTextures.FabricNormal(), 0.35f);
+            var oak = Materials.Textured(ProceduralTextures.WoodGrain(), Vector2.one,
+                new Color(0.58f, 0.40f, 0.27f), 0.3f);
+            Box("AcousticBackdrop", desk, new Vector3(0f, 1.55f, 0.963f), new Vector3(1.7f, 1.39f, 0.026f), felt);
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = 0; i < 5; i++)
+                    Box("OakSlat", desk, new Vector3(side * (0.39f + 0.095f * i), 1.55f, 0.934f),
+                        new Vector3(0.047f, 1.32f, 0.03f), oak);
+
+            Box("EquipmentShelf", desk, new Vector3(0f, 1.53f, 0.83f), new Vector3(0.74f, 0.035f, 0.25f), oak);
+            foreach (float x in new[] { -0.27f, 0.27f })
+                Box("ShelfBracket", desk, new Vector3(x, 1.466f, 0.885f), new Vector3(0.026f, 0.09f, 0.13f), dark);
+
+            var network = Box("NetworkSwitch", desk, new Vector3(0.046f, 1.584f, 0.815f),
+                new Vector3(0.42f, 0.065f, 0.19f), dark).transform;
+            var socket = Mat(new Color(0.026f, 0.035f, 0.04f), 0.25f);
+            var indicator = Mat(new Color(0.18f, 0.53f, 0.39f), 0.4f, new Color(0.16f, 0.62f, 0.39f) * 1.8f);
+            for (int i = 0; i < 6; i++)
+            {
+                float x = -0.3f + i * 0.12f;
+                // Le boîtier est déjà mis à l'échelle. Les positions des prises sont locales au cube.
+                Box("EthernetPort", network, new Vector3(x, -0.10f, -0.502f), new Vector3(0.085f, 0.26f, 0.018f), socket);
+                if (i < 3)
+                    Box("LinkIndicator", network, new Vector3(x, 0.22f, -0.507f), new Vector3(0.035f, 0.065f, 0.015f), indicator);
+            }
+
+            var paper = Mat(new Color(0.74f, 0.71f, 0.62f), 0.15f);
+            var cover = Mat(new Color(0.13f, 0.28f, 0.29f), 0.3f);
+            Box("NotebookCover", desk, new Vector3(-0.63f, 0.783f, -0.23f), new Vector3(0.145f, 0.014f, 0.194f), cover, yaw: -12f);
+            Box("NotebookPages", desk, new Vector3(-0.63f, 0.791f, -0.23f), new Vector3(0.132f, 0.007f, 0.179f), paper, yaw: -12f);
+            Box("NotebookPen", desk, new Vector3(-0.65f, 0.80f, -0.25f), new Vector3(0.009f, 0.008f, 0.14f), dark, yaw: 21f);
+        }
+
+        public static void BuildStudioPreview(Transform desk, GameObject tower, ComputerTerminal terminal, Material accent)
+        {
+            var steel = Mat(new Color(.12f,.15f,.16f), .43f);
+            var rubber = Mat(new Color(.035f,.047f,.048f), .17f);
+            var brass = Mat(new Color(.52f,.33f,.16f), .58f);
+            var frost = Materials.Glass(new Color(.27f,.42f,.43f), .29f);
+            tower.GetComponent<Renderer>().enabled = false;
+            var pc = new GameObject("Preview workstation chassis").transform;
+            pc.SetParent(desk, false);
+            pc.localPosition = tower.transform.localPosition;
+            Box("Chassis floor", pc, new Vector3(0f,-.213f,0f), new Vector3(.227f,.028f,.455f), steel);
+            Box("Chassis lid", pc, new Vector3(0f,.212f,0f), new Vector3(.227f,.025f,.455f), steel);
+            Box("Rear panel", pc, new Vector3(0f,0f,.216f), new Vector3(.22f,.42f,.024f), steel);
+            Box("Motherboard tray", pc, new Vector3(.094f,0f,0f), new Vector3(.023f,.42f,.45f), steel);
+            Box("Tempered glass", pc, new Vector3(-.109f,0f,.006f), new Vector3(.008f,.386f,.397f), frost);
+            Box("Motherboard", pc, new Vector3(.067f,.042f,.054f), new Vector3(.013f,.235f,.23f), rubber);
+            Box("GPU heatsink", pc, new Vector3(0f,-.048f,.022f), new Vector3(.143f,.046f,.24f), steel);
+            for (int slot = 0; slot < 5; slot++)
+                Box("GPU fin", pc, new Vector3(-.071f,-.05f,-.061f + slot*.036f), new Vector3(.008f,.038f,.011f), brass);
+            Box("CPU cooler", pc, new Vector3(.027f,.099f,.06f), new Vector3(.088f,.093f,.094f), steel);
+            Box("Front face", pc, new Vector3(0f,0f,-.228f), new Vector3(.217f,.408f,.024f), rubber);
+            float[] levels = { -.126f, .019f, .155f };
+            foreach (float y in levels)
+            {
+                Cyl("Fan ring", pc, new Vector3(0f,y,-.242f), .063f,.008f,steel,90f);
+                Cyl("Fan rotor", pc, new Vector3(0f,y,-.247f), .052f,.009f,rubber,90f);
+                Cyl("Fan hub", pc, new Vector3(0f,y,-.253f), .015f,.009f,brass,90f);
+            }
+            var power = Box("Front status light", pc, new Vector3(.084f,.19f,-.253f), new Vector3(.012f,.009f,.008f), accent);
+            terminal.ledRenderers = Append(terminal.ledRenderers, power.GetComponent<Renderer>());
+
+            var face = Materials.Textured(ProceduralTextures.WoodGrain(), new Vector2(2f,1f),
+                new Color(.55f,.38f,.25f), .31f);
+            Box("Desk solid edge", desk, new Vector3(0f,.754f,-.403f), new Vector3(1.63f,.039f,.018f), face);
+            Box("Cable tray", desk, new Vector3(-.02f,.677f,.255f), new Vector3(.69f,.072f,.155f), steel);
+            Box("USB dock", desk, new Vector3(-.37f,.798f,.19f), new Vector3(.16f,.047f,.079f), steel);
+            for (int port=0; port<4; port++)
+                Box("Dock port", desk, new Vector3(-.421f + port*.034f,.798f,.149f), new Vector3(.021f,.014f,.005f), rubber);
+        }
+
         /// <summary>Chaise gamer : pied étoile à roulettes, vérin, assise avec bords colorés, grand dossier incliné, appui-tête, accoudoirs.</summary>
         static void BuildChair(Transform room, Transform desk)
         {
@@ -170,7 +246,7 @@ namespace PatchRoom.Core
             chair.localPosition = new Vector3(0f, 0f, -0.85f);
             var black = Mat(new Color(0.05f, 0.05f, 0.06f), 0.6f);
             var seat = Materials.Textured(ProceduralTextures.Fabric(), new Vector2(3f, 3f), new Color(0.09f, 0.09f, 0.11f), 0.1f, ProceduralTextures.FabricNormal(), 0.5f);
-            var accent = Materials.Textured(ProceduralTextures.Fabric(), new Vector2(3f, 3f), new Color(0.45f, 0.18f, 0.85f), 0.15f, ProceduralTextures.FabricNormal(), 0.5f);
+            var accent = Materials.Textured(ProceduralTextures.Fabric(), new Vector2(3f, 3f), new Color(0.16f, 0.37f, 0.38f), 0.15f, ProceduralTextures.FabricNormal(), 0.5f);
 
             for (int i = 0; i < 5; i++)
             {
@@ -227,19 +303,19 @@ namespace PatchRoom.Core
         }
     }
 
-    /// <summary>LED RGB : la couleur fait lentement le tour de l'arc-en-ciel (matériau + lumières).</summary>
+    /// <summary>Variation lente entre vert d'eau et bleu sur l'éclairage du bureau.</summary>
     public class RgbCycle : MonoBehaviour
     {
         public Material material;
         public Light[] lights = new Light[0];
-        public float period = 24f;      // secondes pour un tour complet
+        public float period = 24f;
         public float intensity = 5f;
 
         void Update()
         {
             if (material == null) return;
-            float hue = Mathf.Repeat(Time.unscaledTime / period + 0.75f, 1f);   // commence sur le violet
-            var c = Color.HSVToRGB(hue, 0.8f, 1f);
+            float hue = 0.51f + Mathf.Sin(Time.unscaledTime * (2f * Mathf.PI / period)) * 0.035f;
+            var c = Color.HSVToRGB(hue, 0.58f, 0.9f);
             material.SetColor("_EmissionColor", c * intensity);
             foreach (var l in lights) if (l != null) l.color = c;
         }

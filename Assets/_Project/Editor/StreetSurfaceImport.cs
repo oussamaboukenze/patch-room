@@ -9,7 +9,7 @@ namespace PatchRoom.EditorTools
 
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Folder)) return;
+            if (!assetPath.StartsWith(Folder) && !assetPath.StartsWith("Assets/_Project/Art/StreetFurniture/")) return;
             var importer = (TextureImporter)assetImporter;
             importer.anisoLevel = 8;
             importer.maxTextureSize = 1024;
@@ -19,6 +19,8 @@ namespace PatchRoom.EditorTools
 
         internal static void Prepare()
         {
+            Furniture("FireHydrant", "fire_hydrant", .85f);
+            Furniture("Bench", "painted_wooden_bench", .92f);
             foreach (var id in new[] { "asphalt_04", "concrete_pavement", "plastered_wall_04" })
             {
                 var path = Folder + id;
@@ -32,6 +34,35 @@ namespace PatchRoom.EditorTools
                 material.EnableKeyword("_METALLICSPECGLOSSMAP");
                 AssetDatabase.CreateAsset(material, path + ".mat");
             }
+        }
+
+        static void Furniture(string slot, string id, float height)
+        {
+            string path = "Assets/_Project/Art/StreetFurniture/" + id;
+            string output = "Assets/_Project/Resources/StreetModels/" + slot + ".prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(output)) return;
+            var wrapper = new GameObject(slot);
+            var model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path + "_1k.fbx"), wrapper.transform);
+            var renderers = model.GetComponentsInChildren<MeshRenderer>();
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path + "_diff_1k.jpg"));
+            material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path + "_nor_gl.jpg"));
+            material.SetFloat("_Smoothness", .29f);
+            material.EnableKeyword("_NORMALMAP");
+            AssetDatabase.CreateAsset(material, path + ".mat");
+            Bounds bounds = renderers[0].bounds;
+            foreach (var renderer in renderers)
+            {
+                bounds.Encapsulate(renderer.bounds);
+                var slots = renderer.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++) slots[i] = material;
+                renderer.sharedMaterials = slots;
+            }
+            float scale = height / bounds.size.y;
+            model.transform.localScale *= scale;
+            model.transform.localPosition -= new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) * scale;
+            PrefabUtility.SaveAsPrefabAsset(wrapper, output);
+            Object.DestroyImmediate(wrapper);
         }
     }
 }

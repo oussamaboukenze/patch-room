@@ -5,6 +5,7 @@ using System.Linq;
 namespace PatchRoom.Terminal
 {
     /// <summary>Un programme qui tourne sur la machine (affiché par ps).</summary>
+    [Serializable]
     public class VmProcess
     {
         public int pid;
@@ -22,6 +23,22 @@ namespace PatchRoom.Terminal
         public int port;
         public string service;
         public string address;
+    }
+
+    [Serializable]
+    public class VmSave
+    {
+        [Serializable]
+        public struct Entry
+        {
+            public string key, value;
+        }
+
+        public Entry[] files, modes, owners, passwords;
+        public string[] blockedIps, cron;
+        public int[] blockedPorts;
+        public VmProcess[] processes, killedProcesses;
+        public int nextPid, commandsSinceKill;
     }
 
     /// <summary>
@@ -62,6 +79,43 @@ namespace PatchRoom.Terminal
         public VirtualMachine(string hostname)
         {
             Hostname = hostname;
+        }
+
+        public VmSave Snapshot() => new VmSave
+        {
+            files = Entries(Files), modes = Entries(Modes), owners = Entries(Owners), passwords = Entries(Passwords),
+            blockedIps = BlockedIps.ToArray(), blockedPorts = BlockedPorts.ToArray(),
+            cron = Cron.ToArray(), processes = Processes.ToArray(), killedProcesses = KilledProcesses.ToArray(),
+            nextPid = nextPid, commandsSinceKill = commandsSinceKill
+        };
+
+        public void Restore(VmSave saved)
+        {
+            Replace(Files, saved.files);
+            Replace(Modes, saved.modes);
+            Replace(Owners, saved.owners);
+            Replace(Passwords, saved.passwords);
+            BlockedIps.Clear();
+            BlockedIps.UnionWith(saved.blockedIps);
+            BlockedPorts.Clear();
+            BlockedPorts.UnionWith(saved.blockedPorts);
+            Cron.Clear();
+            Cron.AddRange(saved.cron);
+            Processes.Clear();
+            Processes.AddRange(saved.processes);
+            KilledProcesses.Clear();
+            KilledProcesses.AddRange(saved.killedProcesses);
+            nextPid = saved.nextPid;
+            commandsSinceKill = saved.commandsSinceKill;
+        }
+
+        static VmSave.Entry[] Entries(Dictionary<string, string> source) =>
+            source.Select(pair => new VmSave.Entry { key = pair.Key, value = pair.Value }).ToArray();
+
+        static void Replace(Dictionary<string, string> destination, VmSave.Entry[] entries)
+        {
+            destination.Clear();
+            foreach (var entry in entries) destination[entry.key] = entry.value;
         }
 
         public bool UserExists(string user) => Passwords.ContainsKey(user);

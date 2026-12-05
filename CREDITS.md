@@ -8,3 +8,5 @@ Assets externes utilisés dans Patch Room (nom, auteur, licence, lien).
 | Asphalt 04, 1K (diffuse, normale GL et rugosité convertie en lissage) | Jenelle van Heerden, Sergej Majboroda | [CC0](https://polyhaven.com/license) | https://polyhaven.com/a/asphalt_04 |
 | Plastered Wall 04, 1K (diffuse, normale GL et rugosité convertie en lissage) | Rob Tuytel | [CC0](https://polyhaven.com/license) | https://polyhaven.com/a/plastered_wall_04 |
 | Concrete Pavement, 1K (diffuse, normale GL et rugosité convertie en lissage) | Charlotte Baglioni | [CC0](https://polyhaven.com/license) | https://polyhaven.com/a/concrete_pavement |
+| Painted Wooden Bench, FBX et textures 1K | Kirill Sannikov | [CC0](https://polyhaven.com/license) | https://polyhaven.com/a/painted_wooden_bench |
+| Fire Hydrant, FBX et textures 1K | Gonçalo Felício | [CC0](https://polyhaven.com/license) | https://polyhaven.com/a/fire_hydrant |

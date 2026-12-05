@@ -1,0 +1,189 @@
+{
+  "id": "012",
+  "title": "Fin de contrat, accès encore actif",
+  "reward": 750,
+  "signature": "Nadia",
+  "requireInvestigation": true,
+  "ticket": {
+    "from": "nadia@atelier-medina.ma",
+    "priority": "HAUTE",
+    "subject": "Contrôler un compte après une fin de contrat",
+    "body": [
+      "Un partenaire a terminé sa mission vendredi. Une connexion avec son ancien compte apparaît encore ce matin.",
+      "La fiche passation.txt indique les accès à retirer. Consulte aussi auth.log pour déterminer quel compte a été utilisé.",
+      "Ne retire pas les comptes techniques nécessaires aux sauvegardes."
+    ]
+  },
+  "role": [
+    "Tu interviens sur le serveur de fichiers d’Atelier Médina.",
+    "Recoupe la passation et le journal d’authentification avant de fermer un accès."
+  ],
+  "machine": {
+    "hostname": "medina-fichiers",
+    "users": [
+      {
+        "name": "partenaire",
+        "password": "simulation-partenaire"
+      },
+      {
+        "name": "sauvegarde",
+        "password": "simulation-sauvegarde",
+        "essential": true
+      }
+    ],
+    "files": [
+      {
+        "name": "passation.txt",
+        "lines": [
+          "Dossier RH RH-62 : contrat partenaire terminé vendredi.",
+          "Compte à retirer : partenaire.",
+          "Compte à conserver : sauvegarde (automatisation interne).",
+          "Le fichier /srv/passation.txt appartient à root et doit rester privé."
+        ]
+      },
+      {
+        "name": "auth.log",
+        "lines": [
+          "Lun 06:00 : Accepted sauvegarde (tâche automatique interne)",
+          "Lun 08:41 : Accepted partenaire (compte externe)"
+        ]
+      },
+      {
+        "name": "/srv/passation.txt",
+        "lines": [
+          "Inventaire de passation interne.",
+          "Calendrier et contacts de validation."
+        ]
+      }
+    ],
+    "permissions": [
+      {
+        "file": "/srv/passation.txt",
+        "mode": "644",
+        "owner": "root"
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "account",
+      "label": "Compte expiré retiré",
+      "type": "userDeleted",
+      "user": "partenaire"
+    },
+    {
+      "id": "file",
+      "label": "Passation protégée",
+      "type": "fileMode",
+      "file": "/srv/passation.txt",
+      "mode": "600"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Lire la passation",
+      "instruction": "Identifie les comptes à retirer et à conserver.",
+      "explanation": [
+        "La passation distingue le compte externe du compte de sauvegarde."
+      ],
+      "hints": [
+        "Relis le message du client pour retrouver le document.",
+        "Utilise cat pour afficher passation.txt.",
+        "Tape : cat passation.txt"
+      ],
+      "doneWhen": {
+        "type": "fileRead",
+        "file": "passation.txt"
+      }
+    },
+    {
+      "title": "Vérifier le journal",
+      "instruction": "Repère lequel des comptes a été utilisé après la fin du contrat.",
+      "explanation": [
+        "Le journal confirme une connexion avec le compte externe après la fin du contrat."
+      ],
+      "hints": [
+        "Relis le message du client pour retrouver le document.",
+        "Utilise cat pour afficher auth.log.",
+        "Tape : cat auth.log"
+      ],
+      "doneWhen": {
+        "type": "fileRead",
+        "file": "auth.log"
+      }
+    },
+    {
+      "title": "Retirer l’accès expiré",
+      "instruction": "Supprime uniquement le compte du partenaire.",
+      "explanation": [
+        "Le compte expiré n’est plus autorisé."
+      ],
+      "hints": [
+        "Reprends le compte désigné dans la passation.",
+        "userdel retire un compte.",
+        "Tape : userdel partenaire"
+      ],
+      "doneWhen": {
+        "type": "objective",
+        "objective": "account"
+      }
+    },
+    {
+      "title": "Restreindre le document interne",
+      "instruction": "Fais en sorte que seul le propriétaire puisse lire et modifier la passation.",
+      "explanation": [
+        "Le document n’est plus lisible par les autres comptes."
+      ],
+      "hints": [
+        "Le document à protéger se trouve dans /srv.",
+        "Utilise chmod avec le mode 600.",
+        "Tape : chmod 600 /srv/passation.txt"
+      ],
+      "doneWhen": {
+        "type": "objective",
+        "objective": "file"
+      }
+    }
+  ],
+  "debrief": [
+    "Incident : le compte d’un partenaire a servi après la fin de son contrat.",
+    "Correction : l’ancien compte a été retiré et l’accès au document interne a été réduit.",
+    "Vérification : contrôle la liste des comptes, les droits du document et la prochaine sauvegarde."
+  ],
+  "lesson": [
+    "Une fin de contrat doit déclencher le retrait des accès.",
+    "Un journal confirme l’usage d’un compte. La passation permet de savoir si cet usage était prévu."
+  ],
+  "quiz": [
+    {
+      "question": "Quel document indique quels accès retirer ?",
+      "choices": [
+        "Le relevé CPU",
+        "La passation",
+        "Le calendrier du jeu"
+      ],
+      "answer": 1,
+      "explanation": "La passation décrit les accès qui doivent rester actifs."
+    },
+    {
+      "question": "Pourquoi conserver le compte sauvegarde ?",
+      "choices": [
+        "Il est utilisé par une tâche interne",
+        "Il est plus ancien",
+        "Il ne figure pas dans les journaux"
+      ],
+      "answer": 0,
+      "explanation": "Le retirer pourrait interrompre la sauvegarde."
+    },
+    {
+      "question": "Que faut-il contrôler après intervention ?",
+      "choices": [
+        "Uniquement l’heure",
+        "Le nombre de fichiers",
+        "Les accès restants et la prochaine sauvegarde"
+      ],
+      "answer": 2,
+      "explanation": "La correction doit protéger les accès et préserver le service."
+    }
+  ]
+}

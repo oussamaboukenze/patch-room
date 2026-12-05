@@ -4,7 +4,25 @@ Simulateur 3D de cybersécurité défensive (blue team) en vue première personn
 Le joueur reçoit des demandes, enquête sur des machines vulnérables et corrige les failles.
 
 - Moteur : Unity 6.6 (URP)
-- Version actuelle : **MVP0**
+- Version actuelle : **v0.7** sur la branche `formation-linux`
+
+## Première partie
+
+**Formation** s'ouvre quand tu t'installes au PC. Suis les exercices des six modules dans l'ordre,
+puis réussis l'examen pour débloquer le **Terminal**. Pendant les heures de travail (8 h à 18 h),
+le premier ticket arrive alors dans **Mail**.
+Les boutons de Formation permettent de revoir le cours, de demander un indice et de rendre l'examen.
+La commande `recommencer` restaure la machine d'entraînement du module en cours.
+Choisis **Travailler sur ce ticket**, puis ouvre le **Terminal**. La barre du guide donne
+l'objectif de l'étape. Tape `indice` plusieurs fois pour obtenir une aide de plus en plus précise.
+Vérifie les corrections dans le terminal, puis clique sur **Encaisser** dans Mail.
+
+## Nouvelles enquêtes
+
+- **011 · Le tableau de bord reste en ligne**. Recoupe la fiche de changement et l'inventaire réseau, ferme l'accès public à la base et préserve HTTPS.
+- **012 · Fin de contrat, accès encore actif**. Vérifie la passation et le journal d'authentification, retire l'accès expiré et protège le document interne.
+
+Le poste de travail 3D comprend un panneau acoustique en bois et tissu, une étagère, un switch réseau et un carnet. Le bureau associe bois, acier sombre et éclairage vert d'eau.
 
 ## MVP0 (objectif)
 
@@ -56,7 +74,7 @@ Le joueur vit dans un petit studio : coin bureau (PC), coin nuit (lit), coin cui
 - **Sortir dans la rue** : [E] sur la porte d'entrée de chez toi. Dehors : trottoirs, route avec passage piéton,
   voitures garées, lampadaires (allumés la nuit), immeubles ; la lumière suit l'heure (jour, coucher du soleil, nuit).
   Pour rentrer : [E] sur la porte de l'immeuble.
-- **Supermarché d'en face** (ouvert de 8:00 à 22:00) : [E] sur un produit en rayon = dans le panier.
+- **Supermarché d'en face** (ouvert de 09:00 à 22:00) : [E] sur un produit en rayon = dans le panier.
   Chaque article a un poids (eau 0,5 kg, jus 1 kg, tajine 1,2 kg...) : **12 kg maximum**, et plus le sac est lourd,
   plus tu marches lentement (jusqu'à -45 %). Paie à la caisse (si l'argent manque, la caissière retire les articles
   les plus chers). Sortir sans payer = les articles retournent en rayon. En rentrant, le sac est posé près de la porte :
@@ -125,7 +143,8 @@ Le joueur vit dans un petit studio : coin bureau (PC), coin nuit (lit), coin cui
 - **Loyer** : 400 DH toutes les 20 minutes de jeu. Compte négatif = plus d'achats.
 - **Sauvegarde** : automatique chaque minute, après chaque mission et en quittant (fichier `save.json` dans
   `Application.persistentDataPath`). Téléphone > Réglages : sauvegarder, couper le son, nouvelle partie.
-  La machine d'une mission en cours repart de zéro au chargement.
+  Les corrections sur la machine et la progression du guide d'un ticket en cours sont restaurées au chargement.
+  Si le fichier principal devient illisible, le jeu essaie la sauvegarde précédente (`save.json.bak`).
 - **Sons** (générés par le code) : clavier, clics, mail, sonnette, ventilateur du serveur, douche, manger/boire, succès, erreur.
 - **Missions générées** : après #004, de nouveaux clients arrivent à l'infini (MissionGenerator) :
   force brute, cryptominer, service exposé (MySQL/Redis/MongoDB/Elasticsearch) ou compte backdoor,
@@ -187,7 +206,7 @@ Assets/ThirdParty/ assets externes (ne jamais modifier)
 - Courir (Maj) et sauter (Espace) : 1 minute de course = -15 % d'énergie (+ un peu de soif). Impossible si l'énergie est trop basse ou le sac trop lourd. Balancement de la tête, bruit de pas, champ de vision élargi en courant.
 - Rue refaite : immeubles de hauteurs et couleurs différentes (fenêtres avec volets, rideaux, balcons en fer forgé, linge, climatiseurs, paraboles), fenêtres allumées la nuit, café avec terrasse et clients, pharmacie (croix verte), boulangerie, rideaux de fer, arrêt de bus, bancs, poubelles, palmiers et orangers, pavés, asphalte, marquages, bordures rouge et blanc.
 - Circulation : feux tricolores, voitures (dont un petit taxi rouge) qui s'arrêtent au feu rouge et devant les piétons, et qui klaxonnent si on traverse hors du passage piéton.
-- Supermarché ouvert de 8:00 à 21:00, portes automatiques (fermées en dehors des horaires), voyant ouvert/fermé, rayons pleins, rayon frais pour les boissons, étiquettes de prix lisibles, étagères d'épicerie, fruits et légumes, caisse complète (tapis, scanner, écran, terminal de paiement), caissière qui scanne les articles avec un bip, vigile.
+- Supermarché ouvert de 09:00 à 22:00, portes automatiques (fermées en dehors des horaires), voyant ouvert/fermé, rayons pleins, rayon frais pour les boissons, étiquettes de prix lisibles, étagères d'épicerie, fruits et légumes, caisse complète (tapis, scanner, écran, terminal de paiement), caissière qui scanne les articles avec un bip, vigile.
 - Produits avec étiquettes imprimées (logo, code-barres).
 
 
@@ -216,12 +235,12 @@ Assets/ThirdParty/ assets externes (ne jamais modifier)
 - Vrai ciel dehors : nuages, dégradé qui suit l'heure (bleu le jour, orange et rose au coucher, nuit étoilée), soleil et lune.
 
 
-## Formation Linux (v0.6)
-- Nouvelle partie : avant le premier client, formation obligatoire dans l'appli PC **Formation** (icône manchot, en haut à gauche).
+## Formation Linux
+- Nouvelle partie : **Formation** s'ouvre automatiquement sur le PC. Les six modules et l'examen final sont nécessaires pour débloquer le Terminal et les clients.
 - 6 modules (cours + exercices vérifiés automatiquement) dans un vrai mini-Linux : dossiers (pwd, ls, cd, mkdir, touch, cp, mv, rm),
   logs (cat, head, tail, grep, wc, pipes |, redirections > et >>), programmes (ps, top, kill, crontab), droits (whoami, sudo, chmod),
   réseau (netstat, ufw, last). Commandes : cours, exercice, indice, reponse, man.
 - Examen final : un serveur piraté avec des valeurs au hasard, 10 tâches sans indice, 8 réussies pour valider.
-  Ensuite les clients écrivent (3 clients le jour même s'il reste du temps, sinon le lendemain).
+  La réussite de l'examen donne la certification Linux et un bonus de réputation.
 - Anciennes sauvegardes : la formation est optionnelle (le travail n'est pas bloqué).
-- Test automatique : `bash Tools/tests/run_training_test.sh` (joue toutes les solutions et l'examen).
+- Test automatique avec le SDK .NET 8 : `bash Tools/tests/run_training_test.sh` (vérifie la formation, la reprise du premier ticket et une mission générée).
