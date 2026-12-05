@@ -13,7 +13,7 @@ namespace PatchRoom.Core
     [Serializable]
     public class SaveData
     {
-        public int version = 2;
+        public int version = 4;
         public string savedAt;
 
         public int money;
@@ -33,6 +33,9 @@ namespace PatchRoom.Core
         public List<string> ownedTools = new List<string>();
         public List<string> certsBought = new List<string>(), certs = new List<string>();
         public int lastExamDay;
+        public bool trainingRequired, linuxCertified;   // anciennes sauvegardes : false = formation optionnelle
+        public int trainingModule;
+        public bool trainingIntroDone;
 
         public int missionIndex;
         public bool missionActive;
@@ -84,11 +87,13 @@ namespace PatchRoom.Core
         [NonSerialized] public World.Basket basket;
 
         public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
-        public static bool HasSave => File.Exists(FilePath);
+        static string BackupPath => FilePath + ".bak";
+        public static bool HasSave => File.Exists(FilePath) || File.Exists(BackupPath);
         public string LastSaveTime { get; private set; } = "jamais";
 
         float timer;
         bool resetting;
+        bool loadedBackup;
 
         void Update()
         {
@@ -126,6 +131,10 @@ namespace PatchRoom.Core
                     certsBought = new List<string>(state.certsBought),
                     certs = new List<string>(state.certs),
                     lastExamDay = state.lastExamDay,
+                    trainingRequired = state.trainingRequired,
+                    linuxCertified = state.linuxCertified,
+                    trainingModule = state.trainingModule,
+                    trainingIntroDone = state.trainingIntroDone,
                     missionsCompleted = missions.Completed,
                     hunger = needs.hunger,
                     thirst = needs.thirst,
@@ -153,7 +162,13 @@ namespace PatchRoom.Core
                 // Courses pas encore rangées : on les met directement dans le frigo
                 foreach (var f in delivery.UndeliveredItems()) d.fridge.Add("food:" + f.id);
 
-                File.WriteAllText(FilePath, JsonUtility.ToJson(d, true));
+                string temporaryPath = FilePath + ".tmp";
+                File.WriteAllText(temporaryPath, JsonUtility.ToJson(d, true));
+                if (File.Exists(FilePath))
+                    File.Replace(temporaryPath, FilePath, loadedBackup ? null : BackupPath);
+                else
+                    File.Move(temporaryPath, FilePath);
+                loadedBackup = false;
                 LastSaveTime = DateTime.Now.ToString("HH:mm");
             }
             catch (Exception e)
@@ -166,18 +181,31 @@ namespace PatchRoom.Core
         public bool Load()
         {
             if (!HasSave) return false;
-            SaveData d;
+            var d = ReadSave(FilePath);
+            loadedBackup = d == null;
+            if (loadedBackup) d = ReadSave(BackupPath);
+            if (d == null) return false;
+
+            return ApplySave(d);
+        }
+
+        static SaveData ReadSave(string path)
+        {
+            if (!File.Exists(path)) return null;
             try
             {
-                d = JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
+                var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+                return data != null && !string.IsNullOrEmpty(data.savedAt) ? data : null;
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[PatchRoom] Sauvegarde illisible, nouvelle partie : {e.Message}");
-                return false;
+                Debug.LogWarning($"[PatchRoom] Sauvegarde illisible ({Path.GetFileName(path)}) : {e.Message}");
+                return null;
             }
-            if (d == null) return false;
+        }
 
+        bool ApplySave(SaveData d)
+        {
             state.money = d.money;
             state.reputation = d.reputation;
             state.expertMode = d.expertMode;
@@ -203,6 +231,11 @@ namespace PatchRoom.Core
             Replace(state.certsBought, d.certsBought);
             Replace(state.certs, d.certs);
             state.lastExamDay = d.lastExamDay;
+            // Les parties v0.7 qui ont déjà reçu un client gardent l'accès au Terminal.
+            state.trainingRequired = d.trainingRequired && !(d.version == 3 && d.nextTicket > 1);
+            state.linuxCertified = d.linuxCertified;
+            state.trainingModule = d.trainingModule;
+            state.trainingIntroDone = d.trainingIntroDone;
 
             // Le logement d'abord (le frigo, l'armoire et la position du joueur en dépendent)
             var tier = d.version >= 2 ? (HomeTier)Mathf.Clamp(d.homeTier, 0, 2) : HomeTier.Studio;
@@ -237,7 +270,9 @@ namespace PatchRoom.Core
             Sfx.SetEnabled(d.soundOn);
 
             if (d.version >= 2)
+            {
                 missions.Restore(d.tickets, d.activeTicket, d.nextTicket, d.missionsCompleted, d.pendingArrivals);
+            }
             else
             {
                 // Ancienne sauvegarde (missions une par une) : on reprend au ticket suivant, avec des tickets du jour
@@ -252,7 +287,9 @@ namespace PatchRoom.Core
         public void NewGame()
         {
             resetting = true;
-            if (HasSave) File.Delete(FilePath);
+            File.Delete(FilePath);
+            File.Delete(BackupPath);
+            File.Delete(FilePath + ".tmp");
             new GameObject("Restarter").AddComponent<Restarter>().Begin(transform.root.gameObject);
         }
 

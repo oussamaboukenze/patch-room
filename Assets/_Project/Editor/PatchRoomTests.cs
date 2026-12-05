@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using PatchRoom.Core;
@@ -26,6 +28,201 @@ namespace PatchRoom.EditorTools.Tests
 
             Assert.IsTrue(shell.Lines.Any(l => l.Contains("Failed password for ali")));
             Assert.IsTrue(shell.Lines.Any(l => l.Contains("1 ligne(s) trouvée(s)")));
+        }
+
+        [Test]
+        public void Grep_SupportsCountInvertLineNumbersAndPipes()
+        {
+            var data = MissionGenerator.Generate(4);
+            data.machine.files = new[]
+            {
+                new FileData
+                {
+                    name = "auth.log",
+                    lines = new[]
+                    {
+                        "Failed password for ali",
+                        "Accepted password for root",
+                        "Failed password for ali"
+                    }
+                }
+            };
+            var shell = new TerminalShell(MakeMission(data), showWelcome: false);
+
+            shell.Submit("grep -c Failed auth.log");
+            Assert.IsTrue(shell.Lines.Contains("2"));
+
+            shell.Submit("clear");
+            shell.Submit("grep -v Failed auth.log");
+            Assert.IsTrue(shell.Lines.Any(l => l.Contains("Accepted password for root")));
+            Assert.IsFalse(shell.Lines.Any(l => l.Contains("Failed password")));
+
+            shell.Submit("clear");
+            shell.Submit("grep -n Accepted auth.log");
+            Assert.IsTrue(shell.Lines.Any(l => l == "2:Accepted password for root"));
+
+            shell.Submit("clear");
+            shell.Submit("cat auth.log | grep Failed | wc -l");
+            Assert.IsTrue(shell.Lines.Contains("2"));
+
+            shell.Submit("clear");
+            shell.Submit("cat auth.log | grep Failed | sort | uniq");
+            Assert.AreEqual(1, shell.Lines.Count(l => l == "Failed password for ali"));
+        }
+
+        [Test]
+        public void ExpertMode_RequireInvestigation_InformsAndVerifiesClearly()
+        {
+            var data = new MissionData
+            {
+                id = "t_inv",
+                title = "Enquête",
+                requireInvestigation = true,
+                ticket = new TicketData { from = "client@test.ma", priority = "HAUTE", body = new[] { "help" } },
+                role = new[] { "role" },
+                machine = new MachineData
+                {
+                    hostname = "srv-inv",
+                    files = new[] { new FileData { name = "inventaire.txt", lines = new[] { "port 5432 ouvert" } } },
+                    ports = new[] { new PortData { port = 5432, service = "postgres", address = "0.0.0.0" } }
+                },
+                objectives = new[]
+                {
+                    new ObjectiveData { id = "db", label = "Bloquer 5432", type = "portBlocked", port = 5432 }
+                },
+                steps = new[]
+                {
+                    new StepData
+                    {
+                        title = "Lire inventaire",
+                        instruction = "Lis inventaire.txt avec cat.",
+                        doneWhen = new ConditionData { type = "fileRead", file = "inventaire.txt" }
+                    },
+                    new StepData
+                    {
+                        title = "Bloquer",
+                        instruction = "Bloque 5432",
+                        doneWhen = new ConditionData { type = "objective", objective = "db" }
+                    }
+                }
+            };
+            var mission = MakeMission(data);
+            var shell = new TerminalShell(mission, showWelcome: false, expert: true);
+            bool completed = false;
+            shell.MissionCompleted += () => completed = true;
+
+            shell.Submit("ufw deny 5432");
+            Assert.IsTrue(mission.IsComplete);
+            Assert.IsFalse(completed);
+            Assert.IsNull(shell.HeaderDone);
+            Assert.IsTrue(shell.Lines.Any(l => l.Contains("[INFO]")));
+
+            shell.Submit("verifier");
+            Assert.IsTrue(shell.Lines.Any(l => l.Contains("Lis inventaire.txt")));
+
+            shell.Submit("cat inventaire.txt");
+            Assert.IsTrue(completed);
+            Assert.AreEqual("MISSION RÉUSSIE", shell.HeaderDone);
+        }
+
+        [Test]
+        public void Quiz_CanBeResumedAfterSaveSnapshot()
+        {
+            var data = new MissionData
+            {
+                id = "t_quiz",
+                title = "Quiz",
+                ticket = new TicketData { from = "client@test.ma", priority = "HAUTE", body = new[] { "help" } },
+                role = new[] { "role" },
+                machine = new MachineData
+                {
+                    hostname = "srv-quiz",
+                    ports = new[] { new PortData { port = 23, service = "telnet", address = "0.0.0.0" } }
+                },
+                objectives = new[]
+                {
+                    new ObjectiveData { id = "p", label = "Fermer 23", type = "portBlocked", port = 23 }
+                },
+                quiz = new[]
+                {
+                    new QuizData { question = "Q1", choices = new[] { "a", "b", "c" }, answer = 0, explanation = "ok" },
+                    new QuizData { question = "Q2", choices = new[] { "a", "b", "c" }, answer = 1, explanation = "ok" }
+                }
+            };
+
+            var shell1 = new TerminalShell(MakeMission(data), showWelcome: false);
+            shell1.Submit("ufw deny 23");
+            Assert.IsTrue(shell1.QuizActive);
+            Assert.AreEqual(0, shell1.QuizIndex);
+
+            shell1.Submit("a");
+            Assert.IsTrue(shell1.QuizActive);
+            Assert.AreEqual(1, shell1.QuizIndex);
+            Assert.AreEqual(1, shell1.QuizCorrect);
+
+            // Simulation d'un rechargement de partie en plein quiz
+            var shell2 = new TerminalShell(MakeMission(data), showWelcome: false);
+            int finalCorrect = -1, finalTotal = -1;
+            shell2.QuizFinished += (c, n) => { finalCorrect = c; finalTotal = n; };
+            shell2.ResumeQuiz(shell1.QuizIndex, shell1.QuizCorrect);
+            shell2.Submit("b");
+
+            Assert.IsFalse(shell2.QuizActive);
+            Assert.AreEqual(2, finalCorrect);
+            Assert.AreEqual(2, finalTotal);
+        }
+
+        [Test]
+        public void LinuxTraining_SupportsPipelinesAndProtectsHome()
+        {
+            var training = new LinuxTraining(startModule: 2, introDone: true);
+            training.Submit("cat auth.log | grep Failed | wc -l");
+            Assert.IsTrue(training.Lines.Any(l => int.TryParse(l.Trim(), out int n) && n > 0));
+
+            training.Submit("rm -r /home/stagiaire");
+            Assert.IsTrue(training.Lines.Any(l => l.Contains("refusé")));
+        }
+
+        [Test]
+        public void Localization_CoversCriticalMailsAndArabicNumbers()
+        {
+            Assert.IsTrue(LocTable.Entries.ContainsKey(MVP0Game.TrainingMailFr));
+            Assert.IsTrue(LocTable.Entries.ContainsKey(MVP0Game.WelcomeBodyFr));
+
+            string shaped = ArabicText.Fix("تذكرة #004: 300 DH");
+            Assert.IsTrue(shaped.Contains("#004"));
+            Assert.IsTrue(shaped.Contains("300 DH"));
+        }
+
+        [Test]
+        public void AllMissionJsons_AreValidAndConsistent()
+        {
+            var dir = Path.Combine("Assets", "_Project", "Data", "Resources", "Missions");
+            var files = Directory.GetFiles(dir, "*.json");
+            Assert.GreaterOrEqual(files.Length, 14);
+
+            foreach (var path in files)
+            {
+                var data = JsonUtility.FromJson<MissionData>(File.ReadAllText(path));
+                Assert.IsNotNull(data, path);
+                Assert.IsNotEmpty(data.id, path);
+                Assert.IsNotEmpty(data.title, path);
+                Assert.IsNotNull(data.machine, path);
+                Assert.IsNotEmpty(data.machine.hostname, path);
+                Assert.IsNotNull(data.objectives, path);
+                Assert.IsNotEmpty(data.objectives, path);
+
+                var objIds = data.objectives.Select(o => o.id).ToHashSet();
+                var fileNames = (data.machine.files ?? new FileData[0]).Select(f => f.name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var step in data.steps ?? new StepData[0])
+                {
+                    if (step.doneWhen == null) continue;
+                    if (step.doneWhen.type == "objective")
+                        Assert.IsTrue(objIds.Contains(step.doneWhen.objective), $"{path}: missing objective {step.doneWhen.objective}");
+                    if (step.doneWhen.type == "fileRead" || step.doneWhen.type == "grepFound")
+                        Assert.IsTrue(fileNames.Contains(step.doneWhen.file), $"{path}: missing file {step.doneWhen.file}");
+                }
+            }
         }
 
         [Test]
@@ -206,7 +403,7 @@ namespace PatchRoom.EditorTools.Tests
             }
             finally
             {
-                Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(go);
             }
         }
     }

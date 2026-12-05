@@ -193,6 +193,6 @@ namespace PatchRoom.World
             : Loc.Raw("Fermé : le supermarché ouvre à 8:00");
 
         public override void Interact(PlayerInteraction player) =>
-            player.ShowMessage(OutsideWorld.StoreOpen ? "Approche-toi : la porte s'ouvre toute seule." : "Le supermarché est fermé (ouvert de 8:00 à 21:00).", 3f);
+            player.ShowMessage(OutsideWorld.StoreOpen ? "Approche-toi : la porte s'ouvre toute seule." : "Le supermarché est fermé (ouvert de 09:00 à 22:00).", 3f);
     }
 }

@@ -26,7 +26,7 @@ namespace PatchRoom.Computer
         /// <summary>Appelé par le bouton "Éteindre" de la barre des tâches.</summary>
         [NonSerialized] public Action shutdown;
 
-        enum App { None, Terminal, Mail, Store, Bank, Immo, Academy }
+        enum App { None, Terminal, Mail, Store, Bank, Immo, Academy, Training }
 
         /// <summary>Une fenêtre ouverte : sa position, et si elle est réduite ou en plein écran.</summary>
         class Window
@@ -90,6 +90,12 @@ namespace PatchRoom.Computer
         public void Show()
         {
             visible = true;
+            if (!state.CanWork)
+            {
+                shownOnce = true;
+                Open(App.Training);
+                return;
+            }
             if (!shownOnce)
             {
                 shownOnce = true;
@@ -116,6 +122,11 @@ namespace PatchRoom.Computer
 
         void Open(App app)
         {
+            if (app == App.Terminal && !state.CanWork)
+            {
+                Notify(Loc.Raw("Termine la formation Linux pour ouvrir le Terminal."));
+                app = App.Training;
+            }
             var w = Find(app);
             if (w == null)
             {
@@ -140,6 +151,7 @@ namespace PatchRoom.Computer
             windows.Remove(w);
             windows.Add(w);
             if (w.app == App.Terminal) terminal.Focus();
+            if (w.app == App.Training) TrainingFocus();
         }
 
         void Close(Window w)
@@ -317,7 +329,8 @@ namespace PatchRoom.Computer
             Loc.ApplyFont();
             BuildStyles();
 
-            if (Active == App.Terminal && !Outage.NoInternet) terminal.HandleKeyboard(Event.current);
+            if (Active == App.Terminal && state.CanWork && !Outage.NoInternet) terminal.HandleKeyboard(Event.current);
+            if (Active == App.Training) TrainingKeyboard(Event.current);
             HandleMouseWindowsGui(Event.current);
 
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), wallpaper);
@@ -345,9 +358,12 @@ namespace PatchRoom.Computer
 
         void DrawIcons()
         {
-            float x = 22, y = 18, size = Mathf.Clamp((Screen.height - 80f) / 6f - 38f, 44f, 76f), gap = 10;
+            float x = 22, y = 18, size = Mathf.Clamp((Screen.height - 80f) / 7f - 38f, 40f, 76f), gap = 10;
+            // La formation Linux en premier (obligatoire au début d'une nouvelle partie)
+            if (Icon(new Rect(x, y, size, size), "linux", "Formation")) Open(App.Training);
+            y += size + 28 + gap;
             string mailName = mail.UnreadCount > 0 ? $"Mail ({mail.UnreadCount})" : "Mail";
-            if (Icon(new Rect(x, y, size, size), "terminal", "Terminal")) Open(App.Terminal);
+            if (Icon(new Rect(x, y, size, size), "terminal", "Terminal", locked: !state.CanWork)) Open(App.Terminal);
             y += size + 28 + gap;
             if (Icon(new Rect(x, y, size, size), "mail", mailName)) Open(App.Mail);
             y += size + 28 + gap;
@@ -360,7 +376,7 @@ namespace PatchRoom.Computer
             if (Icon(new Rect(x, y, size, size), "academy", "Academy")) Open(App.Academy);
         }
 
-        bool Icon(Rect r, string iconId, string label)
+        bool Icon(Rect r, string iconId, string label, bool locked = false)
         {
             var e = Event.current;
             bool hover = !UIButton.Blocked && r.Contains(e.mousePosition);
@@ -372,7 +388,17 @@ namespace PatchRoom.Computer
                     GUI.DrawTexture(new Rect(r.x - 8, r.y - 6, r.width + 16, r.height + 32), white);
                     GUI.color = Color.white;
                 }
+                if (locked) GUI.color = new Color(1, 1, 1, 0.55f);
                 GUI.DrawTexture(r, IconFactory.App(iconId), ScaleMode.ScaleToFit);
+                GUI.color = Color.white;
+                if (locked)
+                {
+                    var badge = new Rect(r.xMax - 20, r.yMax - 20, 20, 20);
+                    FillTrainingRect(badge, TrainingBackground);
+                    FillTrainingRect(new Rect(badge.x + 7, badge.y + 4, 6, 8), TrainingAccent);
+                    FillTrainingRect(new Rect(badge.x + 9, badge.y + 6, 2, 4), TrainingBackground);
+                    FillTrainingRect(new Rect(badge.x + 5, badge.y + 9, 10, 6), TrainingAccent);
+                }
             }
             GUI.Label(r, "", iconHit);   // zone cliquable en style "bouton" (sinon le clic n'est pas toujours détecté)
             bool clicked = UIButton.WasClicked(r);
@@ -390,6 +416,7 @@ namespace PatchRoom.Computer
                 case App.Bank: return "bank";
                 case App.Immo: return "immo";
                 case App.Academy: return "academy";
+                case App.Training: return "linux";
                 default: return "";
             }
         }
@@ -427,6 +454,7 @@ namespace PatchRoom.Computer
                 case App.Bank: DrawBank(content); break;
                 case App.Immo: DrawImmo(content); break;
                 case App.Academy: DrawAcademy(content); break;
+                case App.Training: DrawTraining(content); break;
             }
 
             // Poignée pour changer la taille (coin en bas à droite)
@@ -486,6 +514,7 @@ namespace PatchRoom.Computer
                 case App.Store: return Loc.T("PatchStore - outils pour pros de la sécurité");
                 case App.Bank: return Loc.T("Banque - ton compte");
                 case App.Academy: return Loc.T("Academy - formations et certifications");
+                case App.Training: return Loc.T("Formation Linux - les commandes de base");
                 case App.Immo: return Loc.T("Immo Casa - trouver un logement");
                 default: return "";
             }
@@ -500,6 +529,7 @@ namespace PatchRoom.Computer
             var t = missions?.ActiveTicket;
             if (shell == null || t == null)
             {
+                terminal.EmptyText = null;
                 terminal.DrawIn(r);
                 return;
             }
@@ -515,8 +545,9 @@ namespace PatchRoom.Computer
                 terminal.Focus();
             }
             string info = t.ToCash ? Loc.T("Validé : va dans Mail et clique sur 'Encaisser'.")
+                        : t.done && t.personal ? Loc.T("Menace neutralisée : ton PC est protégé.")
                         : t.done ? Loc.T("Ticket réglé et payé.")
-                        : Loc.T("Fini ? Clique sur Vérifier : je te dis ce qui manque.");
+                        : Loc.F("Ticket #{0:000} · {1}", t.number, missions.TimerText);
             toolbarText.normal.textColor = t.ToCash ? new Color(0.5f, 1f, 0.6f) : new Color(0.8f, 0.85f, 0.9f);
             GUI.Label(new Rect(tools.x + 270, tools.y, tools.width - 490, tools.height), info, toolbarText);
             if (t.ToCash && UIButton.Draw(new Rect(tools.xMax - 210, tools.y + 5, 200, 30), Loc.F("Encaisser {0} DH", t.reward), cashButton))
@@ -620,6 +651,9 @@ namespace PatchRoom.Computer
             {
                 var t = missions.Find(selectedMail.ticket);
                 string status = t == null ? Loc.T("Ticket d'un autre jour (terminé ou annulé).")
+                              : t.personal && t.done ? Loc.T("Menace neutralisée : ton PC est protégé.")
+                              : t.personal && t.expired ? Loc.T("Alerte expirée : le pirate a eu le temps d'agir.")
+                              : t.personal ? Loc.F("ALERTE PC : à régler avant {0}", DayCycle.Format(t.deadline))
                               : t.ToCash ? Loc.F("Ticket #{0:000} : RÉGLÉ ! Il ne reste plus qu'à te faire payer.", t.number)
                               : t.done ? Loc.F("Ticket #{0:000} : RÉGLÉ et PAYÉ ({1} DH). Merci !", t.number, t.reward)
                               : t.expired ? Loc.F("Ticket #{0:000} : annulé.", t.number)
@@ -934,6 +968,7 @@ namespace PatchRoom.Computer
                 case App.Bank: return Loc.T("Banque");
                 case App.Immo: return "Immo";
                 case App.Academy: return "Academy";
+                case App.Training: return "Formation";
                 default: return "";
             }
         }
@@ -955,18 +990,21 @@ namespace PatchRoom.Computer
             if (iconLabel != null && stylesLang == Loc.Current) return;
             stylesLang = Loc.Current;
 
-            white = Texture2D.whiteTexture;
-            wallpaper = ProceduralWallpaper();
-            windowBg = Tex(new Color(0.97f, 0.97f, 0.98f));
-            titleBg = Tex(new Color(0.13f, 0.15f, 0.2f));
-            titleBgDim = Tex(new Color(0.3f, 0.32f, 0.37f));
-            taskbarBg = Tex(new Color(0.05f, 0.06f, 0.09f, 0.96f));
+            if (white == null)
+            {
+                white = Texture2D.whiteTexture;
+                wallpaper = ProceduralWallpaper();
+                windowBg = Tex(new Color(0.97f, 0.97f, 0.98f));
+                titleBg = Tex(new Color(0.13f, 0.15f, 0.2f));
+                titleBgDim = Tex(new Color(0.3f, 0.32f, 0.37f));
+                taskbarBg = Tex(new Color(0.05f, 0.06f, 0.09f, 0.96f));
+            }
 
             var left = Loc.Start(TextAnchor.MiddleLeft);
             var upperLeft = Loc.Start(TextAnchor.UpperLeft);
 
             iconHit = new GUIStyle(GUI.skin.button) { border = new RectOffset(0, 0, 0, 0) };
-            iconHit.normal.background = iconHit.hover.background = iconHit.active.background = Tex(new Color(0, 0, 0, 0));
+            iconHit.normal.background = iconHit.hover.background = iconHit.active.background = CachedTex(new Color(0, 0, 0, 0));
             iconLabel = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 14, fontStyle = FontStyle.Bold };
             iconLabel.normal.textColor = Color.white;
 
@@ -979,12 +1017,12 @@ namespace PatchRoom.Computer
             titleBarDim.normal.textColor = new Color(0.8f, 0.82f, 0.86f);
 
             winButton = new GUIStyle(GUI.skin.button) { fontSize = 14, border = new RectOffset(0, 0, 0, 0) };
-            winButton.normal.background = Tex(new Color(1, 1, 1, 0f));
-            winButton.hover.background = Tex(new Color(1, 1, 1, 0.18f));
-            winButton.active.background = Tex(new Color(1, 1, 1, 0.3f));
+            winButton.normal.background = CachedTex(new Color(1, 1, 1, 0f));
+            winButton.hover.background = CachedTex(new Color(1, 1, 1, 0.18f));
+            winButton.active.background = CachedTex(new Color(1, 1, 1, 0.3f));
             closeButton = new GUIStyle(winButton);
-            closeButton.hover.background = Tex(new Color(0.9f, 0.17f, 0.15f));
-            closeButton.active.background = Tex(new Color(0.7f, 0.1f, 0.1f));
+            closeButton.hover.background = CachedTex(new Color(0.9f, 0.17f, 0.15f));
+            closeButton.active.background = CachedTex(new Color(0.7f, 0.1f, 0.1f));
             hoverStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 22 };
             hoverStyle.normal.textColor = Color.white;
 
@@ -992,13 +1030,13 @@ namespace PatchRoom.Computer
             taskText.normal.textColor = Color.white;
 
             taskButton = new GUIStyle(GUI.skin.button) { fontSize = 14, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
-            taskButton.normal.background = Tex(new Color(1, 1, 1, 0.06f));
-            taskButton.hover.background = Tex(new Color(1, 1, 1, 0.16f));
+            taskButton.normal.background = CachedTex(new Color(1, 1, 1, 0.06f));
+            taskButton.hover.background = CachedTex(new Color(1, 1, 1, 0.16f));
             taskButton.normal.textColor = Color.white;
             taskButton.hover.textColor = Color.white;
             taskButtonActive = new GUIStyle(taskButton) { fontStyle = FontStyle.Bold };
-            taskButtonActive.normal.background = Tex(new Color(0.25f, 0.45f, 0.8f));
-            taskButtonActive.hover.background = Tex(new Color(0.3f, 0.52f, 0.88f));
+            taskButtonActive.normal.background = CachedTex(new Color(0.25f, 0.45f, 0.8f));
+            taskButtonActive.hover.background = CachedTex(new Color(0.3f, 0.52f, 0.88f));
 
             var dark = new Color(0.1f, 0.1f, 0.12f);
             h1 = new GUIStyle(GUI.skin.label) { fontSize = 40, fontStyle = FontStyle.Bold, alignment = upperLeft };
@@ -1019,23 +1057,32 @@ namespace PatchRoom.Computer
             verdictStyle.normal.textColor = new Color(0.1f, 0.1f, 0.12f);
 
             listItem = new GUIStyle(GUI.skin.button) { alignment = left, fontSize = 14, wordWrap = true, padding = new RectOffset(12, 8, 6, 6) };
-            listItem.normal.background = Tex(new Color(1f, 1f, 1f));
-            listItem.hover.background = Tex(new Color(0.9f, 0.94f, 1f));
+            listItem.normal.background = CachedTex(new Color(1f, 1f, 1f));
+            listItem.hover.background = CachedTex(new Color(0.9f, 0.94f, 1f));
             listItem.normal.textColor = dark;
             listItem.hover.textColor = dark;
             listItemSelected = new GUIStyle(listItem);
-            listItemSelected.normal.background = Tex(new Color(0.8f, 0.88f, 1f));
+            listItemSelected.normal.background = CachedTex(new Color(0.8f, 0.88f, 1f));
             listItemSelected.hover.background = listItemSelected.normal.background;
 
             buyButton = new GUIStyle(GUI.skin.button) { fontSize = 15, fontStyle = FontStyle.Bold };
         }
 
+        readonly Dictionary<Color32, Texture2D> colorTexCache = new Dictionary<Color32, Texture2D>();
+
+        Texture2D CachedTex(Color c)
+        {
+            Color32 key = c;
+            if (colorTexCache.TryGetValue(key, out var existing) && existing != null) return existing;
+            return colorTexCache[key] = Tex(c);
+        }
+
         GUIStyle ColoredButton(Color c, int size)
         {
             var s = new GUIStyle(GUI.skin.button) { fontSize = size, fontStyle = FontStyle.Bold };
-            s.normal.background = Tex(c);
-            s.hover.background = Tex(c * 1.15f);
-            s.active.background = Tex(c * 0.85f);
+            s.normal.background = CachedTex(c);
+            s.hover.background = CachedTex(c * 1.15f);
+            s.active.background = CachedTex(c * 0.85f);
             s.normal.textColor = s.hover.textColor = s.active.textColor = Color.white;
             return s;
         }

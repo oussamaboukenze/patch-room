@@ -106,6 +106,20 @@ namespace PatchRoom.Core
                         c.Line(0.36f + i * 0.14f, 0.53f, 0.36f + i * 0.14f, 0.75f, 0.018f, Hex(0xC6281A));
                     break;
 
+                case "linux":     // un manchot (la mascotte de Linux, dessinée simplement) devant un écran
+                    c.AppTile(Hex(0x2B3A4A), Hex(0x101820));
+                    c.Circle(0.50f, 0.58f, 0.25f, Hex(0x111111));            // corps
+                    c.Circle(0.50f, 0.64f, 0.17f, W);                        // ventre
+                    c.Circle(0.50f, 0.33f, 0.15f, Hex(0x111111));            // tête
+                    c.Circle(0.45f, 0.31f, 0.035f, W);
+                    c.Circle(0.55f, 0.31f, 0.035f, W);
+                    c.Circle(0.455f, 0.315f, 0.015f, Hex(0x111111));
+                    c.Circle(0.545f, 0.315f, 0.015f, Hex(0x111111));
+                    c.Polygon(Hex(0xF5B700), 0.44f, 0.38f, 0.56f, 0.38f, 0.50f, 0.45f);   // bec
+                    c.Circle(0.40f, 0.84f, 0.07f, Hex(0xF5B700));            // pieds
+                    c.Circle(0.60f, 0.84f, 0.07f, Hex(0xF5B700));
+                    break;
+
                 case "academy":   // chapeau de diplômé
                     c.AppTile(Hex(0x5B6CFF), Hex(0x2B2F9E));
                     c.Polygon(W, 0.50f, 0.24f, 0.88f, 0.42f, 0.50f, 0.60f, 0.12f, 0.42f);

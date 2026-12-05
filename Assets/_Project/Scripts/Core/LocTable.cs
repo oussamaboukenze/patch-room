@@ -1677,10 +1677,10 @@ namespace PatchRoom.Core
                 "Take: {0} ({1} DH, {2:0.##} kg)",
                 "Coger: {0} ({1} DH, {2:0.##} kg)",
                 "خذ: {0} ({1} DH، {2:0.##} كغ)");
-            Add("Fermé (ouvert de 8:00 à 21:00)",
-                "Closed (open 8:00 - 21:00)",
-                "Cerrado (abierto de 8:00 a 21:00)",
-                "مغلق (مفتوح من 8:00 إلى 21:00)");
+            Add("Fermé (ouvert de 09:00 à 22:00)",
+                "Closed (open 09:00 - 22:00)",
+                "Cerrado (abierto de 09:00 a 22:00)",
+                "مغلق (مفتوح من 09:00 إلى 22:00)");
             Add("Caisse (ton panier est vide)",
                 "Checkout (your basket is empty)",
                 "Caja (tu cesta está vacía)",
@@ -1689,18 +1689,18 @@ namespace PatchRoom.Core
                 "Pay for {0} item(s): {1} DH",
                 "Pagar {0} artículo(s): {1} DH",
                 "ادفع ثمن {0} منتج: {1} DH");
-            Add("Te voilà dans la rue. Le supermarché est en face (ouvert de 8:00 à 21:00).",
-                "You're out in the street. The supermarket is across the road (open 8:00 - 21:00).",
-                "Ya estás en la calle. El supermercado está enfrente (abierto de 8:00 a 21:00).",
-                "أنت في الشارع. السوبرماركت في الجهة المقابلة (مفتوح من 8:00 إلى 21:00).");
+            Add("Te voilà dans la rue. Le supermarché est en face (ouvert de 09:00 à 22:00).",
+                "You're out in the street. The supermarket is across the road (open 09:00 - 22:00).",
+                "Ya estás en la calle. El supermercado está enfrente (abierto de 09:00 a 22:00).",
+                "أنت في الشارع. السوبرماركت في الجهة المقابلة (مفتوح من 09:00 إلى 22:00).");
             Add("Tu poses ton sac de courses près de la porte : [E] pour tout ranger dans le frigo.",
                 "You put your shopping bag by the door: [E] to put everything in the fridge.",
                 "Dejas la bolsa de la compra junto a la puerta: [E] para guardarlo todo en la nevera.",
                 "وضعت كيس المشتريات قرب الباب: [E] لترتيب كل شيء في الثلاجة.");
-            Add("Le supermarché est fermé (ouvert de 8:00 à 21:00).",
-                "The supermarket is closed (open 8:00 - 21:00).",
-                "El supermercado está cerrado (abierto de 8:00 a 21:00).",
-                "السوبرماركت مغلق (مفتوح من 8:00 إلى 21:00).");
+            Add("Le supermarché est fermé (ouvert de 09:00 à 22:00).",
+                "The supermarket is closed (open 09:00 - 22:00).",
+                "El supermercado está cerrado (abierto de 09:00 a 22:00).",
+                "السوبرماركت مغلق (مفتوح من 09:00 إلى 22:00).");
             Add("Trop lourd ! Ton sac pèse déjà {0:0.0} kg (maximum {1:0} kg). Paie et ramène tes courses, puis reviens.",
                 "Too heavy! Your bag already weighs {0:0.0} kg (max {1:0} kg). Pay, take your shopping home, then come back.",
                 "¡Demasiado pesado! Tu bolsa ya pesa {0:0.0} kg (máximo {1:0} kg). Paga, lleva la compra a casa y vuelve.",
@@ -1745,10 +1745,10 @@ namespace PatchRoom.Core
                 "Delivered in {0:0} s at your door (+{1} DH). Cheaper: the supermarket across the street.",
                 "Entrega en {0:0} s en tu puerta (+{1} DH). Más barato: el supermercado de enfrente.",
                 "التوصيل خلال {0:0} ث إلى بابك (+{1} DH). أرخص: السوبرماركت المقابل.");
-            Add("Supermarché d'en face : ouvert de 8:00 à 21:00 (sors par la porte d'entrée).",
-                "Supermarket across the street: open 8:00 - 21:00 (go out through the front door).",
-                "Supermercado de enfrente: abierto de 8:00 a 21:00 (sal por la puerta de entrada).",
-                "السوبرماركت المقابل: مفتوح من 8:00 إلى 21:00 (اخرج من باب المدخل).");
+            Add("Supermarché d'en face : ouvert de 09:00 à 22:00 (sors par la porte d'entrée).",
+                "Supermarket across the street: open 09:00 - 22:00 (go out through the front door).",
+                "Supermercado de enfrente: abierto de 09:00 a 22:00 (sal por la puerta de entrada).",
+                "السوبرماركت المقابل: مفتوح من 09:00 إلى 22:00 (اخرج من باب المدخل).");
             Add("Prime de la semaine {0} (note {1})",
                 "Week {0} bonus (grade {1})",
                 "Prima de la semana {0} (nota {1})",
@@ -1917,10 +1917,10 @@ namespace PatchRoom.Core
                 "Choose: {0} - DEAL {1} DH instead of {2} DH",
                 "Elegir: {0} - OFERTA {1} DH en vez de {2} DH",
                 "اختر: {0} - عرض {1} DH بدل {2} DH");
-            Add("Au supermarché d'en face, aujourd'hui seulement. Ouvert de 8:00 à 21:00 : {0}.",
-                "At the supermarket across the street, today only. Open 8:00 - 21:00: {0}.",
-                "En el supermercado de enfrente, solo hoy. Abierto de 8:00 a 21:00: {0}.",
-                "في السوبرماركت المقابل، اليوم فقط. مفتوح من 8:00 إلى 21:00: {0}.");
+            Add("Au supermarché d'en face, aujourd'hui seulement. Ouvert de 09:00 à 22:00 : {0}.",
+                "At the supermarket across the street, today only. Open 09:00 - 22:00: {0}.",
+                "En el supermercado de enfrente, solo hoy. Abierto de 09:00 a 22:00: {0}.",
+                "في السوبرماركت المقابل، اليوم فقط. مفتوح من 09:00 إلى 22:00: {0}.");
             Add("ouvert maintenant",
                 "open now",
                 "abierto ahora",
@@ -2185,6 +2185,162 @@ namespace PatchRoom.Core
                 "Mobile data (hotspot)",
                 "Datos móviles (compartir conexión)",
                 "باقة إنترنت الهاتف (مشاركة الاتصال)");
+            Add("Examen final",
+                "Final exam",
+                "Examen final",
+                "الامتحان النهائي");
+            Add("{0}/{1} tâches validées · seuil {2}/{1}",
+                "{0}/{1} tasks completed · pass mark {2}/{1}",
+                "{0}/{1} tareas completadas · mínimo {2}/{1}",
+                "اكتملت {0}/{1} مهام · درجة النجاح {2}/{1}");
+            Add("Résultat de l'examen : {0}/{1}",
+                "Exam result: {0}/{1}",
+                "Resultado del examen: {0}/{1}",
+                "نتيجة الامتحان: {0}/{1}");
+            Add("Certification obtenue · Terminal disponible",
+                "Certified · Terminal available",
+                "Certificación obtenida · Terminal disponible",
+                "تم الحصول على الشهادة · الطرفية متاحة");
+            Add("Tous les modules sont terminés. L'examen est disponible.",
+                "All modules complete. You can now take the exam.",
+                "Has completado todos los módulos. Ya puedes hacer el examen.",
+                "اكتملت جميع الوحدات. يمكنك الآن اجتياز الامتحان.");
+            Add("Module {0}/{1}",
+                "Module {0}/{1}",
+                "Módulo {0}/{1}",
+                "الوحدة {0}/{1}");
+            Add("Voir les tâches",
+                "View tasks",
+                "Ver las tareas",
+                "عرض المهام");
+            Add("Rendre l'examen",
+                "Submit exam",
+                "Entregar el examen",
+                "تسليم الامتحان");
+            Add("Aller aux tickets",
+                "Go to tickets",
+                "Ir a los tickets",
+                "الانتقال إلى التذاكر");
+            Add("Retenter l'examen",
+                "Retry exam",
+                "Reintentar el examen",
+                "إعادة الامتحان");
+            Add("Commencer l'examen",
+                "Start exam",
+                "Comenzar el examen",
+                "بدء الامتحان");
+            Add("Revoir le cours",
+                "Review lesson",
+                "Repasar la lección",
+                "مراجعة الدرس");
+            Add("Demander un indice",
+                "Get a hint",
+                "Pedir una pista",
+                "طلب تلميح");
+            Add("Termine la formation Linux pour ouvrir le Terminal.",
+                "Complete Linux training to open the Terminal.",
+                "Completa la formación de Linux para abrir el Terminal.",
+                "أكمل تكوين لينكس لفتح الطرفية.");
+            Add("Formation validée ! Le Terminal est débloqué. Consulte Mail pour ton premier ticket.",
+                "Training complete! The Terminal is unlocked. Check Mail for your first ticket.",
+                "¡Formación completada! El Terminal está desbloqueado. Consulta el correo para ver tu primer ticket.",
+                "اكتمل التكوين! أصبحت الطرفية متاحة. راجع البريد للاطلاع على تذكرتك الأولى.");
+            Add("Bonjour et bienvenue !\n\nFormation s'ouvre à ta première connexion au PC. Suis les exercices des six modules dans l'ordre, puis réussis l'examen final.\n\nTu pourras ensuite ouvrir le Terminal et traiter ton premier ticket.\n\nTon chef, M. Chraibi",
+                "Hello and welcome!\n\nTraining opens when you first use the PC. Complete the six modules in order, then pass the final exam.\n\nYou can then open the Terminal and handle your first ticket.\n\nYour boss, Mr. Chraibi",
+                "¡Hola y bienvenido!\n\nFormación se abre la primera vez que usas el PC. Completa los seis módulos en orden y aprueba el examen final.\n\nDespués podrás abrir el Terminal y atender tu primer ticket.\n\nTu jefe, el Sr. Chraibi",
+                "مرحبا وأهلا بك!\n\nيفتح التكوين عند استخدام الحاسوب لأول مرة. أكمل الوحدات الست بالترتيب، ثم اجتز الامتحان النهائي.\n\nبعد ذلك يمكنك فتح الطرفية ومعالجة تذكرتك الأولى.\n\nمديرك، السيد الشرايبي");
+            Add("Au PC, ouvre Formation et lis le journal du premier exercice.",
+                "On the PC, open Training and read the first exercise's log.",
+                "En el PC, abre Formación y lee el registro del primer ejercicio.",
+                "افتح التكوين على الحاسوب واقرأ سجل التمرين الأول.");
+            Add("Ton premier ticket",
+                "Your first ticket",
+                "Tu primer ticket",
+                "تذكرتك الأولى");
+            Add("Bien joué ! Ouvre Mail pour traiter ton premier ticket. Les clients écrivent entre 8 h et 18 h.",
+                "Well done! Open Mail to handle your first ticket. Clients write between 8 AM and 6 PM.",
+                "¡Bien hecho! Abre el correo para atender tu primer ticket. Los clientes escriben entre las 8 y las 18 h.",
+                "أحسنت! افتح البريد لمعالجة تذكرتك الأولى. يراسلك الزبائن بين الثامنة صباحا والسادسة مساء.");
+            Add("Certification Linux",
+                "Linux certification",
+                "Certificación de Linux",
+                "شهادة لينكس");
+            Add("Bravo ! Examen Linux réussi avec {0}/{1}. Réputation +5.",
+                "Well done! You passed the Linux exam with {0}/{1}. Reputation +5.",
+                "¡Bravo! Has aprobado el examen de Linux con {0}/{1}. Reputación +5.",
+                "أحسنت! نجحت في امتحان لينكس بنتيجة {0}/{1}. السمعة +5.");
+            Add("Bonjour et bienvenue !\n\nOuvre Formation sur le bureau du PC et lis le journal du premier exercice. Ensuite, ouvre Mail pour ton premier ticket. Les clients écrivent entre 8 h et 18 h.\n\nTu peux reprendre les six modules quand tu veux. L'examen final te donne une certification.\n\nTon chef, M. Chraibi",
+                "Hello and welcome!\n\nOpen Training on the PC desktop and read the first exercise's log. Then open Mail for your first ticket. Clients write between 8 AM and 6 PM.\n\nYou can return to the six modules anytime. The final exam earns you a certification.\n\nYour boss, Mr. Chraibi",
+                "¡Hola y bienvenido!\n\nAbre Formación en el escritorio del PC y lee el registro del primer ejercicio. Luego abre el correo para ver tu primer ticket. Los clientes escriben entre las 8 y las 18 h.\n\nPuedes retomar los seis módulos cuando quieras. El examen final te da una certificación.\n\nTu jefe, el Sr. Chraibi",
+                "مرحبا وأهلا بك!\n\nافتح التكوين على سطح مكتب الحاسوب واقرأ سجل التمرين الأول. ثم افتح البريد للاطلاع على تذكرتك الأولى. يراسلك الزبائن بين الثامنة صباحا والسادسة مساء.\n\nيمكنك متابعة الوحدات الست في أي وقت. يمنحك الامتحان النهائي شهادة.\n\nمديرك، السيد الشرايبي");
+            Add("Formation",
+                "Training",
+                "Formación",
+                "التكوين");
+            Add("Formation Linux - les commandes de base",
+                "Linux training - the basic commands",
+                "Formación Linux - los comandos básicos",
+                "تكوين لينكس - الأوامر الأساسية");
+            Add("Formation Linux : module {0}/6. Au PC, ouvre l'icône Formation (pas de clients avant l'examen).",
+                "Linux training: module {0}/6. On the PC, open the Training icon (no clients before the exam).",
+                "Formación Linux: módulo {0}/6. En el PC, abre el icono Formación (no hay clientes antes del examen).",
+                "تكوين لينكس: الوحدة {0}/6. في الحاسوب، افتح أيقونة التكوين (لا زبائن قبل الامتحان).");
+            Add("Pas encore de client : termine d'abord la FORMATION LINUX (icône Formation, en haut à gauche du bureau).",
+                "No clients yet: finish the LINUX TRAINING first (Training icon, top left of the desktop).",
+                "Todavía no hay clientes: termina primero la FORMACIÓN LINUX (icono Formación, arriba a la izquierda).",
+                "لا زبائن بعد: أكمل أولا تكوين لينكس (أيقونة التكوين، أعلى يسار سطح المكتب).");
+            Add("Formation Linux validée ({0}/{1}) : au travail !",
+                "Linux training passed ({0}/{1}): get to work!",
+                "Formación Linux aprobada ({0}/{1}): ¡a trabajar!",
+                "تم اجتياز تكوين لينكس ({0}/{1}): إلى العمل!");
+            Add("Bravo !\n\nTu as réussi l'examen Linux avec {0}/{1}. Tu es maintenant prêt pour les vrais clients.\n\n",
+                "Well done!\n\nYou passed the Linux exam with {0}/{1}. You are now ready for real clients.\n\n",
+                "¡Bravo!\n\nHas aprobado el examen de Linux con {0}/{1}. Ya estás listo para clientes reales.\n\n",
+                "برافو!\n\nنجحت في امتحان لينكس بنتيجة {0}/{1}. أنت الآن جاهز للزبائن الحقيقيين.\n\n");
+            Add("Les premiers clients vont t'écrire aujourd'hui : surveille ton téléphone et Mail.\n",
+                "The first clients will write to you today: keep an eye on your phone and Mail.\n",
+                "Los primeros clientes te escribirán hoy: vigila tu teléfono y el Correo.\n",
+                "سيراسلك أول الزبائن اليوم: راقب هاتفك والبريد.\n");
+            Add("Il est tard : les premiers clients t'écriront demain matin, à partir de 8:00.\n",
+                "It's late: the first clients will write tomorrow morning, from 8:00.\n",
+                "Es tarde: los primeros clientes te escribirán mañana a partir de las 8:00.\n",
+                "الوقت متأخر: سيراسلك أول الزبائن غدا صباحا، ابتداء من 8:00.\n");
+            Add("Chaque client explique son problème avec ses mots. À toi de trouver ce qui se passe, dans le Terminal.\n\nRéputation +5.\n\nTon chef, M. Chraibi",
+                "Each client explains the problem in their own words. It's up to you to find what's going on, in the Terminal.\n\nReputation +5.\n\nYour boss, Mr. Chraibi",
+                "Cada cliente explica su problema con sus palabras. Te toca descubrir qué pasa, en el Terminal.\n\nReputación +5.\n\nTu jefe, el Sr. Chraibi",
+                "كل زبون يشرح مشكلته بكلماته. عليك أن تكتشف ما يحدث، في الطرفية.\n\nالسمعة +5.\n\nمديرك، السيد الشرايبي");
+            Add("Formation validée ! Les premiers clients arrivent aujourd'hui.",
+                "Training passed! The first clients arrive today.",
+                "¡Formación aprobada! Los primeros clientes llegan hoy.",
+                "تم اجتياز التكوين! أول الزبائن يصلون اليوم.");
+            Add("Formation validée ! Les premiers clients arrivent demain à 8:00.",
+                "Training passed! The first clients arrive tomorrow at 8:00.",
+                "¡Formación aprobada! Los primeros clientes llegan mañana a las 8:00.",
+                "تم اجتياز التكوين! أول الزبائن يصلون غدا على 8:00.");
+            Add("Avant tout : ta formation Linux",
+                "First of all: your Linux training",
+                "Antes que nada: tu formación Linux",
+                "قبل كل شيء: تكوينك في لينكس");
+            Add(MVP0Game.TrainingMailFr,
+                "Hello and welcome!\n\nTraining opens the first time you log in to the PC. Follow the exercises in all six modules in order, then pass the final exam.\n\nYou'll then be able to open the Terminal and handle your first ticket.\n\nYour boss, Mr. Chraibi",
+                "¡Hola y bienvenido!\n\nFormación se abre la primera vez que usas el PC. Sigue los ejercicios de los seis módulos en orden y aprueba el examen final.\n\nDespués podrás abrir el Terminal y atender tu primer ticket.\n\nTu jefe, el Sr. Chraibi",
+                "مرحبا وأهلا بك!\n\nتُفتح نافذة التكوين عند أول دخول لك إلى الحاسوب. اتبع تمارين الوحدات الست بالترتيب، ثم انجح في الامتحان النهائي.\n\nبعدها ستتمكن من فتح الطرفية ومعالجة أول تذكرة.\n\nمديرك، السيد الشرايبي");
+            Add("Menace neutralisée : ton PC est protégé.",
+                "Threat neutralized: your PC is protected.",
+                "Amenaza neutralizada: tu PC está protegido.",
+                "تم تحييد التهديد: حاسوبك محمي.");
+            Add("Alerte expirée : le pirate a eu le temps d'agir.",
+                "Alert expired: the attacker had time to act.",
+                "Alerta expirada: el atacante tuvo tiempo de actuar.",
+                "انتهت صلاحية التنبيه: تمكن المهاجم من التصرف.");
+            Add("ALERTE PC : à régler avant {0}",
+                "PC ALERT: fix before {0}",
+                "ALERTA PC: resolver antes de las {0}",
+                "تنبيه الحاسوب: أصلحه قبل {0}");
+            Add("Bonjour et bienvenue !\n\nAvant de te confier des clients, tu dois connaître les commandes Linux.\n\nSur le bureau du PC, ouvre l'icône FORMATION (en haut à gauche) :\n- 6 petits modules : se repérer, fichiers, logs, programmes, droits, réseau ;\n- dans chaque module, un cours puis des exercices dans un terminal d'entraînement ;\n- à la fin, un examen pratique : 8 tâches réussies sur 10.\n\nEnsuite seulement, les clients pourront t'écrire. Tu as toute la journée, prends ton temps.\n\nTon chef, M. Chraibi",
+                "Hello and welcome!\n\nBefore we give you clients, you need to know the Linux commands.\n\nOn the PC desktop, open the TRAINING icon (top left):\n- 6 short modules: finding your way, files, logs, programs, permissions, network;\n- in each module, a lesson then exercises in a practice terminal;\n- at the end, a practical exam: 8 tasks out of 10.\n\nOnly then can clients write to you. You have all day, take your time.\n\nYour boss, Mr. Chraibi",
+                "¡Hola y bienvenido!\n\nAntes de confiarte clientes, debes conocer los comandos de Linux.\n\nEn el escritorio del PC, abre el icono FORMACIÓN (arriba a la izquierda):\n- 6 módulos cortos: orientarse, archivos, logs, programas, permisos, red;\n- en cada módulo, una lección y luego ejercicios en un terminal de práctica;\n- al final, un examen práctico: 8 tareas de 10.\n\nSolo entonces los clientes podrán escribirte. Tienes todo el día, tómate tu tiempo.\n\nTu jefe, el Sr. Chraibi",
+                "مرحبا وأهلا بك!\n\nقبل أن نكلفك بزبائن، يجب أن تعرف أوامر لينكس.\n\nفي سطح مكتب الحاسوب، افتح أيقونة التكوين (أعلى اليسار):\n- 6 وحدات قصيرة: التنقل، الملفات، السجلات، البرامج، الصلاحيات، الشبكة؛\n- في كل وحدة، درس ثم تمارين في طرفية تدريب؛\n- في النهاية، امتحان تطبيقي: 8 مهام من 10.\n\nبعد ذلك فقط يمكن للزبائن مراسلتك. لديك اليوم كله، خذ وقتك.\n\nمديرك، السيد الشرايبي");
             Add(MVP0Game.WelcomeBodyFr,
                 "Hi and welcome!\n\nYou now work as a cybersecurity analyst, from your own place.\n\nHOW IT WORKS:\n1. Clients send you their problems by email (here, in Mail).\n2. Open the TERMINAL (>_ icon on the desktop) to connect to their server and fix it.\n3. When it's solved, you get paid: check the Bank app.\n4. With your money, buy tools in the PatchStore, or groceries with your phone (T key).\n\nDon't forget to eat, drink, sleep and shower: a tired analyst makes mistakes!\n\nAlso watch out for emails with links: it's up to YOU to spot the traps.\nFor each email with a link: 'Report phishing' (bonus if it's a trap) or 'Open the link'.\n\nFeeling confident? Turn on EXPERT MODE in the pause menu (Esc): no guide, but +30% pay.\n\nYOUR WORK DAY: from 8:00 to 18:00. Clients write at any time (you get an SMS):\nsometimes 3 in the same hour, sometimes nothing for 2 hours. Each ticket has its PAY and its DEADLINE.\nIn Mail, click 'Work on this ticket', then open the Terminal. From 18:00, go to sleep to move to the next day.\nYou start in a small room (rent 1200 DH / month). With the Immo app, you can move to a studio, then an apartment.\nElectricity is paid every month with the rent: turn off the lights (switches near the doors) and the PC when you don't use them.\nYour progress is saved automatically (phone > Settings).\n\nNote: missions and the terminal are in French for now.\n\nThe HR team",
                 "¡Hola y bienvenido!\n\nAhora trabajas como analista de ciberseguridad desde tu casa.\n\nCÓMO FUNCIONA:\n1. Los clientes te envían sus problemas por correo (aquí, en Correo).\n2. Abre el TERMINAL (icono >_ del escritorio) para conectarte a su servidor y repararlo.\n3. Cuando está resuelto, cobras: mira la app Banco.\n4. Con tu dinero, compra herramientas en el PatchStore, o comida con tu teléfono (tecla T).\n\nNo olvides comer, beber, dormir y ducharte: ¡un analista cansado comete errores!\n\nCuidado también con los correos con enlaces: TÚ tienes que detectar las trampas.\nPara cada correo con enlace: 'Denunciar phishing' (bonus si es una trampa) o 'Abrir el enlace'.\n\n¿Te sientes cómodo? Activa el MODO EXPERTO en el menú de pausa (Esc): sin guía, pero +30 % de pago.\n\nTU JORNADA LABORAL: de 8:00 a 18:00. Los clientes escriben en cualquier momento (recibes un SMS):\na veces 3 en la misma hora, a veces nada durante 2 horas. Cada ticket tiene su PAGO y su HORA LÍMITE.\nEn Correo, pulsa 'Trabajar en este ticket' y abre el Terminal. Desde las 18:00, ve a dormir para pasar al día siguiente.\nEmpiezas en una pequeña habitación (alquiler 1200 DH / mes). Con la app Immo podrás mudarte a un estudio y luego a un apartamento.\nLa electricidad se paga cada mes con el alquiler: apaga las luces (interruptores junto a las puertas) y el PC cuando no los uses.\nTu progreso se guarda automáticamente (teléfono > Ajustes).\n\nNota: por ahora, las misiones y el terminal están en francés.\n\nEl equipo de RR. HH.",

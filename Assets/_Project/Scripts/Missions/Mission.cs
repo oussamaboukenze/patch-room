@@ -63,6 +63,9 @@ namespace PatchRoom.Missions
         public bool IsObjectiveDone(string id) =>
             objectives.Any(o => o.Data.id == id && o.IsDone);
 
+        public bool IsProtectedAccount(string user) =>
+            Data.machine.users?.Any(u => u.essential && string.Equals(u.name, user, StringComparison.OrdinalIgnoreCase)) == true;
+
         /// <summary>Messages pédagogiques quand le joueur fait une action (when = ipBlocked, processKilled...).</summary>
         public IEnumerable<string> Warnings(string when, string value)
         {
@@ -116,6 +119,8 @@ namespace PatchRoom.Missions
                         return !machine.Cron.Any(l => l.IndexOf(Data.contains, StringComparison.OrdinalIgnoreCase) >= 0);
                     case "portBlocked":
                         return machine.BlockedPorts.Contains(Data.port);
+                    case "portAllowed":
+                        return machine.Ports.Any(p => p.port == Data.port) && !machine.BlockedPorts.Contains(Data.port);
                     case "fileMode":
                         return machine.Files.ContainsKey(Data.file) && machine.ModeOf(Data.file) == Data.mode;
                     case "userDeleted":

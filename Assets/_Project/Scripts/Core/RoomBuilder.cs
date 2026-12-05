@@ -237,32 +237,31 @@ namespace PatchRoom.Core
 
         static ComputerTerminal DeskZone(Transform root, bool whiteboard)
         {
-            var wood = Wood(new Color(0.55f, 0.38f, 0.24f), 0.45f);
+            var wood = Wood(new Color(0.66f, 0.48f, 0.33f), 0.32f);
             var dark = Mat(new Color(0.08f, 0.08f, 0.09f), 0.5f);
-            var metal = Materials.Lit(new Color(0.5f, 0.5f, 0.52f), 0.7f);
-            var fabric = Cloth(new Color(0.15f, 0.2f, 0.35f));
-            var screen = Mat(Color.black, 0.9f, new Color(0.1f, 0.9f, 0.35f) * 0.6f);
+            var metal = Materials.Lit(new Color(0.12f, 0.15f, 0.17f), 0.45f);
+            var screen = Materials.EmissiveTexture(ProceduralTextures.DesktopScreen(), 1.25f);   // le bureau du PC, vu de la pièce
+            var rgb = new Material(Mat(Color.black, 0.5f, new Color(0.55f, 0.2f, 1f) * 5f)) { name = "RgbLeds" };   // LED dont la couleur change
 
             var desk = Group("Desk", root, new Vector3(0, 0, 3f));
-            Box("Top", desk, new Vector3(0, 0.75f, 0), new Vector3(1.6f, 0.05f, 0.8f), wood);
-            foreach (var x in new[] { -0.75f, 0.75f })
-                foreach (var z in new[] { -0.35f, 0.35f })
-                    Box("Leg", desk, new Vector3(x, 0.375f, z), new Vector3(0.05f, 0.75f, 0.05f), metal);
+            Box("Top", desk, new Vector3(0, 0.754f, 0), new Vector3(1.64f, 0.042f, 0.8f), wood);
+            Box("DeskApron", desk, new Vector3(0, 0.705f, 0.02f), new Vector3(1.43f, 0.06f, 0.61f), metal, false);
+            foreach (var x in new[] { -0.73f, 0.73f })
+            {
+                foreach (var z in new[] { -0.32f, 0.32f })
+                    Box("Leg", desk, new Vector3(x, 0.375f, z), new Vector3(0.045f, 0.75f, 0.045f), metal);
+                Box("DeskFrame", desk, new Vector3(x, 0.055f, 0f), new Vector3(0.045f, 0.04f, 0.64f), metal, false);
+            }
 
             Box("MonitorBase", desk, new Vector3(0, 0.785f, 0.2f), new Vector3(0.25f, 0.02f, 0.18f), dark);
             Box("MonitorStand", desk, new Vector3(0, 0.86f, 0.2f), new Vector3(0.06f, 0.15f, 0.06f), dark);
             Box("Monitor", desk, new Vector3(0, 1.08f, 0.2f), new Vector3(0.62f, 0.38f, 0.04f), dark);
             var screenObj = Box("Screen", desk, new Vector3(0, 1.08f, 0.177f), new Vector3(0.58f, 0.34f, 0.005f), screen, false);
-            Box("Keyboard", desk, new Vector3(0, 0.785f, -0.12f), new Vector3(0.45f, 0.02f, 0.15f), dark);
+            Box("Keyboard", desk, new Vector3(0, 0.79f, -0.12f), new Vector3(0.44f, 0.022f, 0.14f), Materials.Textured(ProceduralTextures.Keycaps(), Vector2.one, Color.white, 0.35f));
             Box("Mouse", desk, new Vector3(0.32f, 0.785f, -0.12f), new Vector3(0.06f, 0.02f, 0.1f), dark);
-            Box("Mug", desk, new Vector3(-0.55f, 0.83f, -0.05f), new Vector3(0.08f, 0.1f, 0.08f), Mat(new Color(0.8f, 0.2f, 0.15f)));
             var tower = Box("Tower", desk, new Vector3(0.6f, 0.25f, 0.1f), new Vector3(0.2f, 0.45f, 0.45f), dark);
             var powerLed = Box("PowerLed", desk, new Vector3(0.6f, 0.42f, -0.126f), new Vector3(0.03f, 0.03f, 0.005f), Mat(Color.black, 0.5f, new Color(0.55f, 0.2f, 1f) * 5f), false);
 
-            var chair = Group("Chair", root, new Vector3(0, 0, 2.15f));
-            Box("Seat", chair, new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.06f, 0.5f), fabric);
-            Box("Back", chair, new Vector3(0, 0.78f, -0.24f), new Vector3(0.5f, 0.6f, 0.05f), fabric);
-            Box("Post", chair, new Vector3(0, 0.22f, 0), new Vector3(0.05f, 0.44f, 0.05f), metal);
 
             // Tout le bureau est cliquable (écran, clavier, table...)
             var terminal = desk.gameObject.AddComponent<ComputerTerminal>();
@@ -274,7 +273,7 @@ namespace PatchRoom.Core
             terminal.screenOn = screen;
             terminal.screenOff = Mat(new Color(0.02f, 0.02f, 0.025f), 0.95f);
             terminal.ledRenderers = new[] { powerLed.GetComponent<Renderer>() };
-            terminal.ledOn = Mat(Color.black, 0.5f, new Color(0.55f, 0.2f, 1f) * 5f);   // même violet que la bande LED
+            terminal.ledOn = rgb;   // même couleur que la bande LED (elle change doucement)
             terminal.ledOff = Mat(new Color(0.05f, 0.05f, 0.06f), 0.5f);
             tower.AddComponent<PcPowerButton>().computer = terminal;   // [E] sur la tour = allumer / éteindre
 
@@ -314,11 +313,14 @@ namespace PatchRoom.Core
             lampSwitch.offMaterial = Mat(new Color(0.85f, 0.85f, 0.8f), 0.5f);
 
             // Bande LED violette derrière le bureau + lueur de l'écran
-            Box("LedStrip", root, new Vector3(0, 0.78f, 3.988f), new Vector3(1.55f, 0.015f, 0.01f), Mat(Color.black, 0.5f, new Color(0.55f, 0.2f, 1f) * 5f), false);
+            Box("LedStrip", root, new Vector3(0, 0.78f, 3.988f), new Vector3(1.55f, 0.015f, 0.01f), rgb, false);
             var ledGlow = AddLight("LedGlow", root, new Vector3(0, 0.9f, 3.85f), new Color(0.55f, 0.25f, 1f), 0.9f, 2f, LightShadows.None);
             var screenGlow = AddLight("ScreenGlow", root, new Vector3(0, 1.1f, 2.75f), new Color(0.3f, 1f, 0.55f), 0.5f, 2.2f, LightShadows.None);
             terminal.glows = new[] { ledGlow, screenGlow };
             terminal.ledRenderers = new[] { terminal.ledRenderers[0], root.Find("LedStrip").GetComponent<Renderer>() };
+            Battlestation.Build(desk, root, terminal, rgb, ledGlow);   // écran des logs, clavier RGB, chaise gamer, enseigne...
+            if (root.gameObject.scene.name == "StreetArtPreview")
+                Battlestation.BuildStudioPreview(desk, tower, terminal, rgb);
             terminal.SetPower(false, instant: true);   // au départ, le PC est éteint
 
             // Multiprise et câble sous le bureau

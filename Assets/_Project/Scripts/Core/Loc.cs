@@ -96,7 +96,13 @@ namespace PatchRoom.Core
         /// </summary>
         public static string Para(string fr, GUIStyle style, float width, params object[] args)
         {
-            string raw = args != null && args.Length > 0 ? string.Format(Raw(fr), args) : Raw(fr);
+            string raw;
+            if (args != null && args.Length > 0)
+            {
+                try { raw = string.Format(Raw(fr), args); }
+                catch (FormatException) { raw = string.Format(fr, args); }
+            }
+            else raw = Raw(fr);
             if (!IsArabic || string.IsNullOrEmpty(raw)) return raw;
             // le découpage coûte cher : on le garde en mémoire (l'interface est redessinée plusieurs fois par image)
             string key = raw + "|" + (int)width + "|" + style.fontSize;
