@@ -69,7 +69,13 @@ namespace PatchRoom.Phone
 
             bool typing = GUIUtility.keyboardControl != 0;   // en train d'écrire une note
 
-            if (open && keyboard.escapeKey.wasPressedThisFrame) SetOpen(false);
+            if (open && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                // Échap = retour : d'abord quitter le clavier, puis revenir à l'accueil, puis ranger le téléphone
+                if (typing) GUIUtility.keyboardControl = 0;
+                else if (screen != PhoneScreen.Home) { screen = PhoneScreen.Home; scroll = Vector2.zero; }
+                else SetOpen(false);
+            }
             else if (!typing && keyboard.tKey.wasPressedThisFrame)
             {
                 if (open) SetOpen(false);
@@ -86,7 +92,7 @@ namespace PatchRoom.Phone
             Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = value;
             GUIUtility.keyboardControl = 0;
-            if (value) screen = PhoneScreen.Home;
+            if (value) { screen = PhoneScreen.Home; scroll = Vector2.zero; }
             confirmNewGame = false;
         }
 
@@ -129,7 +135,7 @@ namespace PatchRoom.Phone
             if (UIButton.Draw(new Rect(phone.center.x - 50, phone.yMax - 42, 100, 30), screen == PhoneScreen.Home ? Loc.T("Ranger (T)") : Loc.T("Accueil"), smallButton))
             {
                 if (screen == PhoneScreen.Home) SetOpen(false);
-                else { screen = PhoneScreen.Home; GUIUtility.keyboardControl = 0; }
+                else { screen = PhoneScreen.Home; scroll = Vector2.zero; GUIUtility.keyboardControl = 0; }
             }
         }
 
@@ -218,21 +224,31 @@ namespace PatchRoom.Phone
             y += 42;
 
             var area = new Rect(d.x + 10, y, d.width - 20, d.yMax - y - 8);
-            float itemH = 64;
-            var view = new Rect(0, 0, area.width - 20, state.notes.Count * itemH);
-            UIScroll.Begin(area, ref scroll, view.height);
+            float w = area.width - 20;
+            // Hauteur de chaque note selon la longueur du texte : une note longue n'est plus coupée
+            float total = 0;
+            var heights = new List<float>(state.notes.Count);
+            foreach (var note in state.notes)
+            {
+                float nh = Mathf.Max(44f, text.CalcHeight(new GUIContent(note), w - 50) + 12f);
+                heights.Add(nh);
+                total += nh + 6f;
+            }
+            UIScroll.Begin(area, ref scroll, Mathf.Max(area.height, total));
+            float yy = 0;
             for (int i = 0; i < state.notes.Count; i++)
             {
-                var r = new Rect(0, i * itemH, view.width, itemH - 6);
+                var r = new Rect(0, yy, w, heights[i]);
                 GUI.color = new Color(1f, 0.97f, 0.8f);
                 GUI.DrawTexture(r, white);
                 GUI.color = Color.white;
                 GUI.Label(new Rect(r.x + 8, r.y + 4, r.width - 50, r.height - 8), state.notes[i], text);
-                if (UIButton.Draw(new Rect(r.xMax - 36, r.y + 14, 30, 28), "X", smallButton))
+                if (UIButton.Draw(new Rect(r.xMax - 36, r.y + 8, 30, 26), "X", smallButton))
                 {
                     state.notes.RemoveAt(i);
                     break;
                 }
+                yy += heights[i] + 6f;
             }
             UIScroll.End();
         }
@@ -261,14 +277,15 @@ namespace PatchRoom.Phone
                 GUI.color = Color.white;   // sinon toute la liste reste transparente
                 GUI.DrawTexture(new Rect(r.x + 4, r.y + 3, 46, 46), IconFactory.Food(f.id), ScaleMode.ScaleToFit);
 
-                GUI.Label(new Rect(r.x + 58, r.y + 5, 160, 22), Loc.T(f.shortName), row);
-                GUI.Label(new Rect(r.x + 58, r.y + 26, 160, 18), Effects(f), small);
-                GUI.Label(new Rect(r.xMax - 150, r.y + 14, 56, 24), $"{f.price} DH", priceStyle);
-
+                // Ligne 1 : nom (assez large pour les longs noms) + prix à droite
+                GUI.Label(new Rect(r.x + 58, r.y + 4, r.width - 138, 22), Loc.T(f.shortName), row);
+                GUI.Label(new Rect(r.xMax - 72, r.y + 4, 64, 22), $"{f.price} DH", priceStyle);
+                // Ligne 2 : effets + quantité (- nombre +) à droite
+                GUI.Label(new Rect(r.x + 58, r.y + 27, r.width - 146, 18), Effects(f), small);
                 cart.TryGetValue(f, out int qty);
-                if (UIButton.Draw(new Rect(r.xMax - 92, r.y + 13, 26, 26), "-", smallButton) && qty > 0) SetQty(f, qty - 1);
-                GUI.Label(new Rect(r.xMax - 64, r.y + 15, 24, 24), qty.ToString(), row);
-                if (UIButton.Draw(new Rect(r.xMax - 38, r.y + 13, 26, 26), "+", smallButton)) SetQty(f, qty + 1);
+                if (UIButton.Draw(new Rect(r.xMax - 80, r.y + 24, 24, 24), "-", smallButton) && qty > 0) SetQty(f, qty - 1);
+                GUI.Label(new Rect(r.xMax - 56, r.y + 26, 22, 22), qty.ToString(), row);
+                if (UIButton.Draw(new Rect(r.xMax - 32, r.y + 24, 24, 24), "+", smallButton)) SetQty(f, qty + 1);
             }
             UIScroll.End();
 
@@ -423,9 +440,11 @@ namespace PatchRoom.Phone
             Header(d, "Promos du jour");
             float y = d.y + 52;
             bool open = World.OutsideWorld.StoreOpen;
-            GUI.Label(new Rect(d.x + 14, y, d.width - 28, 34), Loc.F("Au supermarché d'en face, aujourd'hui seulement. Ouvert de 09:00 à 22:00 : {0}.",
-                Loc.Raw(open ? "ouvert maintenant" : "fermé maintenant")), small);
-            y += 38;
+            string intro = Loc.F("Au supermarché d'en face, aujourd'hui seulement. Ouvert de 09:00 à 22:00 : {0}.",
+                Loc.Raw(open ? "ouvert maintenant" : "fermé maintenant"));
+            float introH = small.CalcHeight(new GUIContent(intro), d.width - 28);   // hauteur selon le texte
+            GUI.Label(new Rect(d.x + 14, y, d.width - 28, introH), intro, small);
+            y += introH + 6;
 
             // Les promos (en grand)
             var deals = Deals.Today;
@@ -489,14 +508,37 @@ namespace PatchRoom.Phone
         void DrawAgenda(Rect d)
         {
             Header(d, "Agenda");
-            float x = d.x + 14, w = d.width - 28, y = d.y + 56;
-            var day = DayCycle.Instance;
-            if (day != null) { GUI.Label(new Rect(x, y, w, 24), Loc.Show(day.Header), row); y += 30; }
+            var area = new Rect(d.x + 6, d.y + 50, d.width - 12, d.yMax - d.y - 50 - 6);
+            float w = area.width - 16;
+            // Une seule fonction mesure et dessine : l'agenda défile s'il dépasse l'écran (tickets + rappels)
+            float total = AgendaBody(w, 0, false);
+            UIScroll.Begin(area, ref scroll, total);
+            AgendaBody(w, 0, true);
+            UIScroll.End();
+        }
 
-            GUI.Label(new Rect(x, y, w, 22), Loc.T("TICKETS DU JOUR"), row); y += 24;
+        /// <summary>
+        /// Corps de l'Agenda. draw = false : mesure seulement (retourne la hauteur totale).
+        /// draw = true : dessine à partir de y. Les deux passes utilisent les mêmes calculs de hauteur.
+        /// </summary>
+        float AgendaBody(float w, float y, bool draw)
+        {
+            const float x = 8f;
+            float innerW = w - x;
+            var day = DayCycle.Instance;
+            if (day != null)
+            {
+                float h = row.CalcHeight(new GUIContent(Loc.Show(day.Header)), innerW);
+                if (draw) GUI.Label(new Rect(x, y, innerW, h), Loc.Show(day.Header), row);
+                y += h + 6f;
+            }
+
+            if (draw) GUI.Label(new Rect(x, y, innerW, 22), Loc.T("TICKETS DU JOUR"), row);
+            y += 24f;
             if (missions == null || missions.Today.Count == 0)
             {
-                GUI.Label(new Rect(x, y, w, 22), Loc.T("Pas de ticket aujourd'hui."), text); y += 26;
+                if (draw) GUI.Label(new Rect(x, y, innerW, 22), Loc.T("Pas de ticket aujourd'hui."), text);
+                y += 26f;
             }
             else
             {
@@ -507,45 +549,46 @@ namespace PatchRoom.Phone
                                   : t.expired ? Loc.Raw("annulé")
                                   : t.late ? Loc.Raw("EN RETARD")
                                   : missions.ActiveTicket == t ? Loc.Raw("en cours") : Loc.Raw("à faire");
-                    var r = new Rect(x, y, w, 46);
-                    GUI.color = t.Open ? (t.late ? new Color(1f, 0.85f, 0.85f) : new Color(1f, 0.97f, 0.85f)) : new Color(0.88f, 0.96f, 0.88f);
-                    GUI.DrawTexture(r, white);
-                    GUI.color = Color.white;
-                    GUI.Label(new Rect(r.x + 8, r.y + 3, r.width - 16, 20),
-                        Loc.Show($"#{t.number:000}   {DayCycle.Format(t.deadline)}   {t.pay} DH   -   {status}"), row);
-                    GUI.Label(new Rect(r.x + 8, r.y + 23, r.width - 16, 20), t.Subject, small);
-                    y += 50;
+                    if (draw)
+                    {
+                        var r = new Rect(x, y, innerW, 46);
+                        GUI.color = t.Open ? (t.late ? new Color(1f, 0.85f, 0.85f) : new Color(1f, 0.97f, 0.85f)) : new Color(0.88f, 0.96f, 0.88f);
+                        GUI.DrawTexture(r, white);
+                        GUI.color = Color.white;
+                        GUI.Label(new Rect(r.x + 8, r.y + 3, r.width - 16, 20),
+                            Loc.Show($"#{t.number:000}   {DayCycle.Format(t.deadline)}   {t.pay} DH   -   {status}"), row);
+                        GUI.Label(new Rect(r.x + 8, r.y + 23, r.width - 16, 20), t.Subject, small);
+                    }
+                    y += 50f;
                 }
             }
 
-            y += 8;
-            GUI.Label(new Rect(x, y, w, 22), Loc.T("À NE PAS OUBLIER"), row); y += 24;
-            GUI.Label(new Rect(x, y, w, 22), Loc.F("Loyer : {0} DH {1}", state.rentAmount, state.RentCountdown), text); y += 24;
+            y += 8f;
+            if (draw) GUI.Label(new Rect(x, y, innerW, 22), Loc.T("À NE PAS OUBLIER"), row);
+            y += 24f;
+
+            y = AgendaLine(x, y, innerW, Loc.F("Loyer : {0} DH {1}", state.rentAmount, state.RentCountdown), text, draw);
             if (state.loan != null)
-            {
-                GUI.Label(new Rect(x, y, w, 22), Loc.F("Crédit : {0} DH prélevés demain matin", state.loan.NextInstallment), text); y += 24;
-            }
+                y = AgendaLine(x, y, innerW, Loc.F("Crédit : {0} DH prélevés demain matin", state.loan.NextInstallment), text, draw);
             if (Electricity.Instance != null)
-            {
-                GUI.Label(new Rect(x, y, w, 40), Loc.F("Électricité : {0} DH pour l'instant (en ce moment : {1:0} W)", Electricity.Instance.BillSoFar, Electricity.Instance.CurrentWatts), text);
-                y += 40;
-            }
+                y = AgendaLine(x, y, innerW, Loc.F("Électricité : {0} DH pour l'instant (en ce moment : {1:0} W)", Electricity.Instance.BillSoFar, Electricity.Instance.CurrentWatts), text, draw);
             if (missions != null && missions.MoreToCome)
-            {
-                GUI.Label(new Rect(x, y, w, 40), Loc.T("D'autres clients peuvent encore écrire aujourd'hui (jusqu'à 18:00). Tu recevras un SMS."), small);
-                y += 40;
-            }
-            GUI.Label(new Rect(x, y, w, 40), Loc.T("Journée de travail : 8:00 - 18:00. Dodo possible dès 18:00. À 2:00, tu t'endors sur place."), small);
-            y += 40;
-            GUI.Label(new Rect(x, y, w, 40), Loc.T("Supermarché d'en face : ouvert de 09:00 à 22:00 (sors par la porte d'entrée)."), small);
-            y += 40;
+                y = AgendaLine(x, y, innerW, Loc.T("D'autres clients peuvent encore écrire aujourd'hui (jusqu'à 18:00). Tu recevras un SMS."), small, draw);
+            y = AgendaLine(x, y, innerW, Loc.T("Journée de travail : 8:00 - 18:00. Dodo possible dès 18:00. À 2:00, tu t'endors sur place."), small, draw);
+            y = AgendaLine(x, y, innerW, Loc.T("Supermarché d'en face : ouvert de 09:00 à 22:00 (sors par la porte d'entrée)."), small, draw);
             if (RandomEvents.Instance != null && RandomEvents.Instance.StatusText != "")
-            {
-                GUI.Label(new Rect(x, y, w, 40), Loc.Show(RandomEvents.Instance.StatusText), warnText);
-                y += 40;
-            }
-            GUI.Label(new Rect(x, y, w, 40), Loc.F("Cette semaine : {0} ticket(s) réglé(s), {1} perdu(s). Évaluation du chef lundi matin (note A à F, prime).",
-                state.weekSolved, state.weekExpired), small);
+                y = AgendaLine(x, y, innerW, Loc.Show(RandomEvents.Instance.StatusText), warnText, draw);
+            y = AgendaLine(x, y, innerW, Loc.F("Cette semaine : {0} ticket(s) réglé(s), {1} perdu(s). Évaluation du chef lundi matin (note A à F, prime).",
+                state.weekSolved, state.weekExpired), small, draw);
+            return y + 6f;
+        }
+
+        /// <summary>Une ligne de texte de l'Agenda : hauteur calculée sur le texte (mesure et dessin identiques).</summary>
+        float AgendaLine(float x, float y, float w, string content, GUIStyle style, bool draw)
+        {
+            float h = style.CalcHeight(new GUIContent(content), w);
+            if (draw) GUI.Label(new Rect(x, y, w, h), content, style);
+            return y + h + 4f;
         }
 
         /// <summary>SMS d'alerte 1 h (de jeu) avant l'heure limite d'un ticket pas encore réglé.</summary>

@@ -59,7 +59,7 @@ namespace PatchRoom.Computer
 
         GUIStyle iconLabel, titleBar, titleBarDim, winButton, closeButton, taskButton, taskButtonActive, taskText,
                  h1, h1Faded, h2, body, small, listItem, listItemSelected, buyButton, cashButton, dangerButton,
-                 warning, verdictStyle, subjectStyle, hoverStyle, toolbarText, iconHit;
+                 warning, verdictStyle, subjectStyle, hoverStyle, toolbarText, iconHit, storeTab, storeTabActive, whereButton;
         Texture2D wallpaper, windowBg, titleBg, titleBgDim, taskbarBg, white;
 
         public bool IsVisible => visible;
@@ -134,12 +134,12 @@ namespace PatchRoom.Computer
                 // Nouvelle fenêtre : un peu décalée par rapport à la précédente (en cascade)
                 int n = windows.Count;
                 var desk = Desk;
-                float ww = Mathf.Max(MinW, desk.width * 0.74f), wh = Mathf.Max(MinH, desk.height * 0.82f);
-                w = new Window
-                {
-                    app = app,
-                    rect = new Rect(130 + 34 * n, 20 + 30 * n, Mathf.Min(ww, desk.width - 20), Mathf.Min(wh, desk.height - 20))
-                };
+                float ww = Mathf.Min(Mathf.Max(MinW, desk.width * 0.74f), desk.width - 20);
+                float wh = Mathf.Min(Mathf.Max(MinH, desk.height * 0.82f), desk.height - 20);
+                // Cascade, mais la nouvelle fenêtre reste toujours entière dans l'écran
+                float x = Mathf.Min(130 + 34 * n, Mathf.Max(20f, desk.width - ww - 20f));
+                float y = Mathf.Min(20 + 30 * n, Mathf.Max(10f, desk.height - wh - 10f));
+                w = new Window { app = app, rect = new Rect(x, y, ww, wh) };
                 windows.Add(w);
             }
             w.minimized = false;
@@ -550,7 +550,9 @@ namespace PatchRoom.Computer
                         : t.done ? Loc.T("Ticket réglé et payé.")
                         : Loc.F("Ticket #{0:000} · {1}", t.number, missions.TimerText);
             toolbarText.normal.textColor = t.ToCash ? new Color(0.5f, 1f, 0.6f) : new Color(0.8f, 0.85f, 0.9f);
-            GUI.Label(new Rect(tools.x + 270, tools.y, tools.width - 490, tools.height), info, toolbarText);
+            // Fenêtre étroite : pas assez de place entre les deux boutons, on n'écrit pas l'info (sinon elle est coupée)
+            float infoW = tools.width - 490f;
+            if (infoW >= 140f) GUI.Label(new Rect(tools.x + 270, tools.y, infoW, tools.height), info, toolbarText);
             if (t.ToCash && UIButton.Draw(new Rect(tools.xMax - 210, tools.y + 5, 200, 30), Loc.F("Encaisser {0} DH", t.reward), cashButton))
                 CashIn(t);
 
@@ -641,7 +643,9 @@ namespace PatchRoom.Computer
             if (!canDelete)
                 GUI.Label(new Rect(pane.xMax - 250, y + 32, 250, 20), Loc.T("Ticket en cours : impossible à supprimer."), small);
 
+            // Fenêtre étroite : le sujet passe sous les boutons (sinon il ne reste presque plus de place)
             float textW = pane.width - 262;
+            if (textW < 240f) { y += canDelete ? 38f : 58f; textW = pane.width; }
             string subject = Loc.Para(selectedMail.subject, subjectStyle, textW);
             float subjectH = subjectStyle.CalcHeight(new GUIContent(subject), textW);
             GUI.Label(new Rect(pane.x, y, textW, subjectH), subject, subjectStyle); y += Mathf.Max(subjectH, 52) + 4;
@@ -737,17 +741,23 @@ namespace PatchRoom.Computer
 
         // ---------- PatchStore ----------
 
+        const float StoreRowGap = 8f, StoreRightW = 194f;
+
         void DrawStore(Rect r)
         {
             float y = r.y + 14;
             GUI.Label(new Rect(r.x + 20, y, r.width - 40, 30), Loc.F("Ton solde : {0} DH", state.money), h2); y += 34;
 
-            // Onglets : Outils (achat + niveaux) et Améliorations (PC, confort, logiciels)
-            var tabTools = new Rect(r.x + 20, y, 150, 32);
-            var tabUpgrades = new Rect(r.x + 178, y, 190, 32);
-            if (UIButton.Draw(tabTools, Loc.T("Outils"), storeUpgradesTab ? listItem : listItemSelected)) storeUpgradesTab = false;
-            if (UIButton.Draw(tabUpgrades, Loc.T("Améliorations"), storeUpgradesTab ? listItemSelected : listItem)) storeUpgradesTab = true;
-            y += 40;
+            // Onglets : Outils (achat + niveaux) et Améliorations (PC, confort, logiciels).
+            // Largeur calculée sur le texte : jamais coupé si la traduction est plus longue.
+            string toolsLabel = Loc.T("Outils"), upgradesLabel = Loc.T("Améliorations");
+            float toolsW = Mathf.Max(120f, storeTab.CalcSize(new GUIContent(toolsLabel)).x + 36f);
+            float upgradesW = Mathf.Max(150f, storeTab.CalcSize(new GUIContent(upgradesLabel)).x + 36f);
+            var tabTools = new Rect(r.x + 20, y, toolsW, 34);
+            var tabUpgrades = new Rect(tabTools.xMax + 6, y, upgradesW, 34);
+            if (UIButton.Draw(tabTools, toolsLabel, storeUpgradesTab ? storeTab : storeTabActive)) storeUpgradesTab = false;
+            if (UIButton.Draw(tabUpgrades, upgradesLabel, storeUpgradesTab ? storeTabActive : storeTab)) storeUpgradesTab = true;
+            y += 42;
 
             // Ligne des bonus actifs : hauteur calculée pour ne jamais être coupée
             string activeBonus = StoreBonusSummary();
@@ -758,38 +768,80 @@ namespace PatchRoom.Computer
             GUI.Label(new Rect(r.x + 20, y, r.width - 40, bonusH), bonusLine, small);
             y += bonusH + 8;
 
-            float rowH = 116f;
             var area = new Rect(r.x + 20, y, r.width - 40, r.yMax - y - 10);
             float viewW = area.width - 12;
             if (!storeUpgradesTab)
             {
-                UIScroll.Begin(area, ref storeScroll, ItemCatalog.Tools.Length * rowH);
-                for (int i = 0; i < ItemCatalog.Tools.Length; i++)
+                // Outils : hauteur de chaque ligne calculée sur son texte (aucun débordement en arabe / espagnol)
+                float total = 0;
+                foreach (var item in ItemCatalog.Tools)
                 {
-                    var item = ItemCatalog.Tools[i];
+                    var def = Upgrades.Find(item.id);
+                    if (def != null) total += StoreRowHeight(def, item, state.UpgradeLevel(item.id), viewW) + StoreRowGap;
+                }
+                UIScroll.Begin(area, ref storeScroll, total);
+                float rowY = 0;
+                foreach (var item in ItemCatalog.Tools)
+                {
                     var def = Upgrades.Find(item.id);
                     if (def == null) continue;
-                    DrawStoreRow(new Rect(0, i * rowH, viewW, rowH - 8), def, item, state.UpgradeLevel(item.id));
+                    int level = state.UpgradeLevel(item.id);
+                    float h = StoreRowHeight(def, item, level, viewW);
+                    DrawStoreRow(new Rect(0, rowY, viewW, h), def, item, level);
+                    rowY += h + StoreRowGap;
                 }
                 UIScroll.End();
             }
             else
             {
                 var list = Upgrades.NonTools;
-                UIScroll.Begin(area, ref upgradeScroll, list.Length * rowH);
-                for (int i = 0; i < list.Length; i++)
+                float total = 0;
+                foreach (var def in list) total += StoreRowHeight(def, null, state.UpgradeLevel(def.id), viewW) + StoreRowGap;
+                UIScroll.Begin(area, ref upgradeScroll, total);
+                float rowY = 0;
+                foreach (var def in list)
                 {
-                    var def = list[i];
-                    DrawStoreRow(new Rect(0, i * rowH, viewW, rowH - 8), def, null, state.UpgradeLevel(def.id));
+                    int level = state.UpgradeLevel(def.id);
+                    float h = StoreRowHeight(def, null, level, viewW);
+                    DrawStoreRow(new Rect(0, rowY, viewW, h), def, null, level);
+                    rowY += h + StoreRowGap;
                 }
                 UIScroll.End();
             }
         }
 
+        /// <summary>Texte de gauche : description de l'outil pas encore acheté, sinon le bonus actuel.</summary>
+        static string StoreLeftText(UpgradeDef def, StoreItem item, int level)
+        {
+            string current = def.EffectAt(level);
+            return string.IsNullOrEmpty(current) && item != null
+                ? Loc.T(item.description)
+                : Loc.F("Bonus actuel : {0}", Loc.R(current));
+        }
+
+        /// <summary>Texte sous le bouton Améliorer (vide au niveau max).</summary>
+        static string StoreNextText(UpgradeDef def, int level) =>
+            level < def.maxLevel ? Loc.F("Bonus suivant : {0}", Loc.R(def.EffectAt(level + 1))) : "";
+
+        /// <summary>Position du bouton "Où est-il ?" : toujours sous le texte de droite.</summary>
+        static float StoreWhereY(float nextH) => Mathf.Max(80f, 42f + nextH + 4f);
+
+        /// <summary>Hauteur d'une ligne du PatchStore : le plus bas des textes de gauche et de droite.</summary>
+        float StoreRowHeight(UpgradeDef def, StoreItem item, int level, float width)
+        {
+            float leftW = Mathf.Max(130f, width - 320f);
+            float leftH = small.CalcHeight(new GUIContent(StoreLeftText(def, item, level)), leftW);
+            string next = StoreNextText(def, level);
+            float nextH = string.IsNullOrEmpty(next) ? 0f : small.CalcHeight(new GUIContent(next), StoreRightW);
+            float h = Mathf.Max(50f + leftH, 42f + nextH);
+            if (item != null) h = Mathf.Max(h, StoreWhereY(nextH) + 26f);
+            return h + 8f;
+        }
+
         /// <summary>Une ligne du PatchStore : outil (item != null) ou amélioration (item == null).</summary>
         void DrawStoreRow(Rect row, UpgradeDef def, StoreItem item, int level)
         {
-            float leftW = row.width - 320f;
+            float leftW = Mathf.Max(130f, row.width - 320f);
             float rightX = row.xMax - 206f;
             GUI.color = new Color(0, 0, 0, 0.05f);
             GUI.DrawTexture(row, white);
@@ -797,12 +849,9 @@ namespace PatchRoom.Computer
             GUI.DrawTexture(new Rect(row.x + 8, row.y + 10, 64, 64), IconFactory.Tool(def.id), ScaleMode.ScaleToFit);
 
             GUI.Label(new Rect(row.x + 84, row.y + 6, leftW, 26), Loc.T(item != null ? item.name : def.name), h2);
-            GUI.Label(new Rect(row.x + 84, row.y + 32, leftW, 18), Loc.F("Niveau {0}/{1}", level, def.maxLevel), small);
-            string current = def.EffectAt(level);
-            GUI.Label(new Rect(row.x + 84, row.y + 50, leftW, 46),
-                string.IsNullOrEmpty(current) && item != null
-                    ? Loc.T(item.description)
-                    : Loc.F("Bonus actuel : {0}", Loc.R(current)), small);
+            GUI.Label(new Rect(row.x + 84, row.y + 32, leftW, 18),
+                item != null && level <= 0 ? Loc.T("Non acheté") : Loc.F("Niveau {0}/{1}", level, def.maxLevel), small);
+            GUI.Label(new Rect(row.x + 84, row.y + 50, leftW, row.height - 58f), StoreLeftText(def, item, level), small);
 
             // Outil pas encore acheté : prix + bouton Acheter
             if (item != null && level <= 0)
@@ -812,16 +861,18 @@ namespace PatchRoom.Computer
                 return;
             }
 
+            string next = StoreNextText(def, level);
+            float nextH = string.IsNullOrEmpty(next) ? 0f : small.CalcHeight(new GUIContent(next), StoreRightW);
             if (level < def.maxLevel)
             {
-                if (UIButton.Draw(new Rect(rightX, row.y + 6, 194, 32), Loc.F("Améliorer ({0} DH)", def.PriceFor(level)), buyButton)) BuyUpgrade(def.id);
-                GUI.Label(new Rect(rightX, row.y + 42, 194, 34), Loc.F("Bonus suivant : {0}", Loc.R(def.EffectAt(level + 1))), small);
+                if (UIButton.Draw(new Rect(rightX, row.y + 6, StoreRightW, 32), Loc.F("Améliorer ({0} DH)", def.PriceFor(level)), buyButton)) BuyUpgrade(def.id);
+                GUI.Label(new Rect(rightX, row.y + 42, StoreRightW, nextH + 4f), next, small);
             }
             else
-                GUI.Label(new Rect(rightX, row.y + 14, 194, 28), Loc.T("Niveau max"), h2);
+                GUI.Label(new Rect(rightX, row.y + 14, StoreRightW, 28), Loc.T("Niveau max"), h2);
 
             // Outils seulement : ouvre l'armoire et affiche une flèche jusqu'à l'objet
-            if (item != null && UIButton.Draw(new Rect(rightX, row.y + 80, 194, 24), Loc.T("Où est-il ?"), cashButton)) ShowWhere(item);
+            if (item != null && UIButton.Draw(new Rect(rightX, row.y + StoreWhereY(nextH), StoreRightW, 26), Loc.T("Où est-il ?"), whereButton)) ShowWhere(item);
         }
 
         /// <summary>Achète le niveau suivant d'un outil ou d'une amélioration (débit + notification).</summary>
@@ -1014,7 +1065,9 @@ namespace PatchRoom.Computer
             string status = Loc.Show((needs != null ? Loc.R("Faim {0:0}%  Soif {1:0}%  Én. {2:0}%  Hyg. {3:0}%     ", needs.hunger, needs.thirst, needs.energy, needs.hygiene) : "") +
                             $"{state.money} DH     {DayCycle.Instance?.Header ?? DateTime.Now.ToString("HH:mm")}     " + Loc.Raw("[Echap] quitter le PC"));
             float sw = taskText.CalcSize(new GUIContent(status)).x;
-            GUI.Label(new Rect(Mathf.Max(x + 10, Screen.width - sw - 16), bar.y, sw + 4, bar.height), status, taskText);
+            float statusX = Screen.width - sw - 16;
+            if (statusX > x + 10)   // assez de place à droite des boutons (sinon on ne l'écrit pas, il serait coupé)
+                GUI.Label(new Rect(statusX, bar.y, sw + 4, bar.height), status, taskText);
         }
 
         /// <summary>Petit symbole "marche / arrêt" (cercle ouvert + trait).</summary>
@@ -1045,9 +1098,12 @@ namespace PatchRoom.Computer
         void DrawToast()
         {
             if (toast == null || Time.time > toastUntil) return;
-            var r = new Rect(Screen.width - 440, Screen.height - TaskbarH - 90, 420, 76);
+            string text = Loc.Show(toast);
+            // Hauteur selon le texte : un message long (surtout en arabe) n'est plus coupé
+            float h = Mathf.Max(76f, taskText.CalcHeight(new GUIContent(text), 420 - 28) + 20f);
+            var r = new Rect(Screen.width - 440, Screen.height - TaskbarH - h - 14, 420, h);
             GUI.DrawTexture(r, titleBg);
-            GUI.Label(new Rect(r.x + 14, r.y + 8, r.width - 28, r.height - 16), Loc.Show(toast), taskText);
+            GUI.Label(new Rect(r.x + 14, r.y + 8, r.width - 28, r.height - 16), text, taskText);
         }
 
         // ---------- Styles ----------
@@ -1110,7 +1166,7 @@ namespace PatchRoom.Computer
             var dark = new Color(0.1f, 0.1f, 0.12f);
             h1 = new GUIStyle(GUI.skin.label) { fontSize = 40, fontStyle = FontStyle.Bold, alignment = upperLeft };
             h1.normal.textColor = new Color(0.1f, 0.45f, 0.25f);
-            h2 = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = upperLeft };
+            h2 = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = upperLeft, clipping = TextClipping.Clip };
             h2.normal.textColor = dark;
             subjectStyle = new GUIStyle(h2) { wordWrap = true };
             cashButton = ColoredButton(new Color(0.15f, 0.6f, 0.3f), 16);
@@ -1135,6 +1191,17 @@ namespace PatchRoom.Computer
             listItemSelected.hover.background = listItemSelected.normal.background;
 
             buyButton = new GUIStyle(GUI.skin.button) { fontSize = 15, fontStyle = FontStyle.Bold };
+
+            // Onglets du PatchStore : gris clair pour l'onglet inactif, bleu pour l'actif
+            storeTab = ColoredButton(new Color(0.86f, 0.88f, 0.92f), 15);
+            storeTab.alignment = TextAnchor.MiddleCenter;
+            storeTab.normal.textColor = storeTab.hover.textColor = storeTab.active.textColor = dark;
+            storeTabActive = new GUIStyle(storeTab);
+            storeTabActive.normal.background = CachedTex(new Color(0.2f, 0.45f, 0.85f));
+            storeTabActive.hover.background = CachedTex(new Color(0.25f, 0.52f, 0.92f));
+            storeTabActive.active.background = CachedTex(new Color(0.16f, 0.38f, 0.75f));
+            storeTabActive.normal.textColor = storeTabActive.hover.textColor = storeTabActive.active.textColor = Color.white;
+            whereButton = ColoredButton(new Color(0.15f, 0.6f, 0.3f), 13);   // petit bouton vert de 26 px de haut
         }
 
         readonly Dictionary<Color32, Texture2D> colorTexCache = new Dictionary<Color32, Texture2D>();

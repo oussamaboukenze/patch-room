@@ -816,4 +816,5 @@ T.update({
 "attaques PC -50%": ("PC attacks -50%", "ataques al PC -50 %", "هجمات الحاسوب -50%"),
 "antivirus": ("antivirus", "antivirus", "مضاد الفيروسات"),
 "sauvegarde cloud": ("cloud backup", "copia en la nube", "نسخ احتياطي سحابي"),
+"Non acheté": ("Not bought", "No comprado", "غير مشترى"),
 })
