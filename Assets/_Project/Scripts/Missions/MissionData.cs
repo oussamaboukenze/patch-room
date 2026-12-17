@@ -18,6 +18,8 @@ namespace PatchRoom.Missions
         public WarningData[] warnings;
         public StepData[] steps;       // guide pas à pas pour débutants
         public string[] lesson;        // fiche de cours affichée à la fin
+        public string[] debrief;       // résumé : incident, correction, vérification
+        public bool requireInvestigation;  // exige aussi les étapes d'enquête avant de valider
 
         public int reward = 500;             // paiement en DH
         public float timeLimitMinutes;       // 0 = pas de chrono
@@ -90,6 +92,7 @@ namespace PatchRoom.Missions
     {
         public string name;
         public string password;
+        public bool essential;
     }
 
     [Serializable]
@@ -102,7 +105,7 @@ namespace PatchRoom.Missions
     /// <summary>
     /// type = "passwordChanged" (user), "ipBlocked" (ip), "processKilled" (process : texte de la commande),
     ///        "fileDeleted" (file), "cronRemoved" (contains), "portBlocked" (port),
-    ///        "fileMode" (file + mode), "userDeleted" (user).
+    ///        "fileMode" (file + mode), "userDeleted" (user), "portAllowed" (port).
     /// </summary>
     [Serializable]
     public class ObjectiveData

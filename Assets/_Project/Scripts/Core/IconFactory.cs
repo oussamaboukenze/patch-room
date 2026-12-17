@@ -106,6 +106,20 @@ namespace PatchRoom.Core
                         c.Line(0.36f + i * 0.14f, 0.53f, 0.36f + i * 0.14f, 0.75f, 0.018f, Hex(0xC6281A));
                     break;
 
+                case "linux":     // un manchot (la mascotte de Linux, dessinée simplement) devant un écran
+                    c.AppTile(Hex(0x2B3A4A), Hex(0x101820));
+                    c.Circle(0.50f, 0.58f, 0.25f, Hex(0x111111));            // corps
+                    c.Circle(0.50f, 0.64f, 0.17f, W);                        // ventre
+                    c.Circle(0.50f, 0.33f, 0.15f, Hex(0x111111));            // tête
+                    c.Circle(0.45f, 0.31f, 0.035f, W);
+                    c.Circle(0.55f, 0.31f, 0.035f, W);
+                    c.Circle(0.455f, 0.315f, 0.015f, Hex(0x111111));
+                    c.Circle(0.545f, 0.315f, 0.015f, Hex(0x111111));
+                    c.Polygon(Hex(0xF5B700), 0.44f, 0.38f, 0.56f, 0.38f, 0.50f, 0.45f);   // bec
+                    c.Circle(0.40f, 0.84f, 0.07f, Hex(0xF5B700));            // pieds
+                    c.Circle(0.60f, 0.84f, 0.07f, Hex(0xF5B700));
+                    break;
+
                 case "academy":   // chapeau de diplômé
                     c.AppTile(Hex(0x5B6CFF), Hex(0x2B2F9E));
                     c.Polygon(W, 0.50f, 0.24f, 0.88f, 0.42f, 0.50f, 0.60f, 0.12f, 0.42f);
@@ -395,6 +409,58 @@ namespace PatchRoom.Core
                     c.Line(0.22f, 0.48f, 0.44f, 0.48f, 0.015f, Hex(0xFFFFFF));
                     c.RoundRect(0.46f, 0.66f, 0.54f, 0.78f, 0.0f, Hex(0x3A3D44));
                     c.RoundRect(0.32f, 0.78f, 0.68f, 0.83f, 0.02f, Hex(0x3A3D44));
+                    break;
+
+                // ---------- Améliorations (PC, confort, logiciels) ----------
+                case "pc":
+                    c.RoundRect(0.32f, 0.14f, 0.68f, 0.86f, 0.05f, Hex(0x23262C));   // tour
+                    c.RoundRect(0.36f, 0.20f, 0.64f, 0.44f, 0.02f, Hex(0x3A3F48));
+                    c.Circle(0.50f, 0.32f, 0.05f, Hex(0x5CFF7A));                    // voyant
+                    c.Line(0.38f, 0.54f, 0.62f, 0.54f, 0.02f, Hex(0x5CFF7A));
+                    c.Line(0.38f, 0.62f, 0.62f, 0.62f, 0.02f, Hex(0x4FA3FF));
+                    c.Line(0.38f, 0.70f, 0.54f, 0.70f, 0.02f, Hex(0x9AA3B2));
+                    c.RoundRect(0.38f, 0.78f, 0.62f, 0.83f, 0.01f, Hex(0x111317));
+                    break;
+
+                case "lit":
+                    c.RoundRect(0.10f, 0.28f, 0.20f, 0.80f, 0.03f, Hex(0x6B4226));   // tête de lit
+                    c.RoundRect(0.18f, 0.56f, 0.90f, 0.72f, 0.03f, Hex(0xF2F2F2));   // matelas
+                    c.RoundRect(0.22f, 0.42f, 0.40f, 0.58f, 0.04f, Hex(0xFFFFFF));   // oreiller
+                    c.RoundRect(0.42f, 0.46f, 0.90f, 0.74f, 0.04f, Hex(0x2D6CDF));   // couverture
+                    c.RoundRect(0.16f, 0.72f, 0.24f, 0.82f, 0.02f, Hex(0x6B4226));
+                    c.RoundRect(0.84f, 0.72f, 0.90f, 0.82f, 0.02f, Hex(0x6B4226));
+                    break;
+
+                case "fibre":
+                    c.RoundRect(0.22f, 0.56f, 0.78f, 0.80f, 0.05f, Hex(0x2B2F36));   // box
+                    c.Circle(0.34f, 0.68f, 0.035f, Hex(0x5CFF7A));
+                    c.Circle(0.44f, 0.68f, 0.035f, Hex(0xFFBD2E));
+                    c.Line(0.62f, 0.56f, 0.62f, 0.34f, 0.035f, Hex(0x2B2F36));       // antenne
+                    c.Ring(0.62f, 0.30f, 0.14f, 0.03f, Hex(0x2D6CDF), onlyTop: true);
+                    c.Ring(0.62f, 0.30f, 0.24f, 0.03f, Hex(0x2D6CDF), onlyTop: true);
+                    break;
+
+                case "vpn":
+                    c.Polygon(Hex(0x2E8B57), 0.50f, 0.14f, 0.80f, 0.24f, 0.80f, 0.52f, 0.50f, 0.86f, 0.20f, 0.52f, 0.20f, 0.24f); // bouclier
+                    c.RoundRect(0.38f, 0.46f, 0.62f, 0.66f, 0.02f, Hex(0xFFFFFF));  // cadenas
+                    c.Ring(0.50f, 0.44f, 0.09f, 0.035f, Hex(0xFFFFFF), onlyTop: true);
+                    c.Circle(0.50f, 0.56f, 0.03f, Hex(0x2E8B57));
+                    break;
+
+                case "antivirus":
+                    c.Polygon(Hex(0x2D6CDF), 0.50f, 0.14f, 0.80f, 0.24f, 0.80f, 0.52f, 0.50f, 0.86f, 0.20f, 0.52f, 0.20f, 0.24f); // bouclier
+                    c.Line(0.50f, 0.36f, 0.50f, 0.62f, 0.05f, Hex(0xFFFFFF));
+                    c.Line(0.37f, 0.49f, 0.63f, 0.49f, 0.05f, Hex(0xFFFFFF));
+                    break;
+
+                case "sauvegarde":
+                    c.Circle(0.38f, 0.48f, 0.16f, Hex(0x9AA3B2));                   // nuage
+                    c.Circle(0.58f, 0.40f, 0.20f, Hex(0x9AA3B2));
+                    c.Circle(0.70f, 0.52f, 0.13f, Hex(0x9AA3B2));
+                    c.RoundRect(0.24f, 0.50f, 0.80f, 0.66f, 0.06f, Hex(0x9AA3B2));
+                    c.Line(0.50f, 0.60f, 0.50f, 0.82f, 0.04f, Hex(0x2D6CDF));        // flèche vers le bas
+                    c.Line(0.42f, 0.74f, 0.50f, 0.84f, 0.04f, Hex(0x2D6CDF));
+                    c.Line(0.58f, 0.74f, 0.50f, 0.84f, 0.04f, Hex(0x2D6CDF));
                     break;
 
                 default:

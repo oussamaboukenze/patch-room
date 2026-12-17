@@ -17,7 +17,7 @@ Le joueur (Oussama) parle darija / français : répondre en darija ou français,
 - Traductions : clé = texte français. `Loc.T/F` (texte mis en forme pour l'affichage), `Loc.Raw/R` (brut).
   `ShowMessage` et `Notify` reçoivent du Raw/R (sinon l'arabe est mis en forme deux fois).
   Le tableau `Core/LocTable.cs` est généré : ajouter les entrées EN/ES/AR pour chaque nouveau texte.
-- Missions : JSON dans `Assets/_Project/Data/Resources/Missions` (mission_001..010) + `MissionGenerator`.
+- Missions : JSON dans `Assets/_Project/Data/Resources/Missions` (mission_001..012) + `MissionGenerator`.
 - Dossiers : Core, Computer, Terminal, Missions, Interaction, Life, Phone, Player, World (rue, supermarché).
 - Build local : créer `Builds/build.request` → `Assets/_Project/Editor/BuildGame.cs` construit `Builds/PatchRoom/PatchRoom.exe`
   dès que Unity a fini de compiler. Build cloud : `.github/workflows/build.yml` (GameCI).
@@ -30,6 +30,11 @@ Le joueur (Oussama) parle darija / français : répondre en darija ou français,
 ## Systèmes
 - Certifications (`Core/Certifications.cs`, appli PC "Academy" dans `Computer/DesktopAcademy.cs`) : bonus de paiement, +1 client/jour.
 - Imprévus (`Core/RandomEvents.cs`, `Outage`) : coupure de courant, panne d'internet, attaque contre ton PC (tickets n° 900+).
+- Design : setup du bureau (`Core/Battlestation.cs`), écran titre cinématique (`Core/TitleCamera.cs`), ciel (`World/SkyDome.cs`),
+  textures associées (`Core/DeskSkyTextures.cs`).
+- Formation Linux (`Terminal/LinuxTraining*.cs`, appli PC "Formation" dans `Computer/DesktopTraining.cs`) : mini-Linux avec dossiers,
+  pipes et redirections ; 6 modules + examen. `GameState.CanWork` débloque le Terminal et les clients après l'examen.
+  Le Terminal affiche n'importe quelle `IConsoleSession` (mission ou formation). Test : `bash Tools/tests/run_training_test.sh`.
 - Promos du supermarché (`Life/Deals.cs`), quantités (`World/ShopPicker.cs`), rue et magasin (`World/OutsideWorld.cs`).
 
 ## Travail depuis le cloud

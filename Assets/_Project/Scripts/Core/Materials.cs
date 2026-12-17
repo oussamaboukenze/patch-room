@@ -9,6 +9,25 @@ namespace PatchRoom.Core
         static Shader litShader;
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
+        public static Material StreetSurface(string id, Vector2 metres, float tileWidth, Color tint)
+        {
+            var key = $"street|{id}|{metres}|{tint}";
+            if (cache.TryGetValue(key, out var cached) && cached) return cached;
+            var mat = new Material(Resources.Load<Material>("StreetSurfaces/" + id));
+            mat.SetTextureScale("_BaseMap", metres / tileWidth);
+            mat.SetColor("_BaseColor", tint);
+            return cache[key] = mat;
+        }
+
+        public static Material Metal(Color tint, float smoothness, float metallic)
+        {
+            var key = $"metal|{tint}|{smoothness}|{metallic}";
+            if (cache.TryGetValue(key, out var cached) && cached) return cached;
+            var mat = new Material(Lit(tint, smoothness));
+            mat.SetFloat("_Metallic", metallic);
+            return cache[key] = mat;
+        }
+
         public static Material Lit(Color color, float smoothness = 0.2f, Color? emission = null)
         {
             string key = $"{color}|{smoothness}|{emission}";

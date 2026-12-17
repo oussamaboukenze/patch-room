@@ -123,7 +123,7 @@
   "steps": [
     {
       "title": "Découvre les fichiers du serveur",
-      "instruction": "Tape  ls  puis appuie sur Entrée.",
+      "instruction": "Repère le fichier qui pourrait expliquer l'alerte de Karim.",
       "explanation": [
         "[OK] 'ls' veut dire 'list' : la commande liste les fichiers.",
         "     Le fichier intéressant est auth.log : le journal des connexions du serveur."
@@ -141,7 +141,7 @@
     },
     {
       "title": "Lis le journal des connexions",
-      "instruction": "Tape  cat auth.log  puis Entrée.",
+      "instruction": "Lis le journal des connexions, comme dans le premier exercice.",
       "explanation": [
         "[OK] Tu vois plein de lignes 'Failed password for karim' à quelques secondes d'intervalle.",
         "     Quelqu'un essaie de deviner le mot de passe de Karim : c'est une attaque par FORCE BRUTE."
@@ -159,7 +159,7 @@
     },
     {
       "title": "Trouve qui est vraiment entré",
-      "instruction": "Tape  grep Accepted auth.log  pour ne garder que les connexions réussies.",
+      "instruction": "Isole les connexions réussies et retrouve celle qui correspond à l'heure du mail de Karim.",
       "explanation": [
         "[OK] Trouvé ! À 02:16 du matin, l'IP 185.220.101.47 a réussi à entrer dans le compte de Karim.",
         "     Les connexions de 10.0.0.12 le matin sont normales : c'est l'adresse du bureau."
@@ -181,7 +181,7 @@
     },
     {
       "title": "Change le mot de passe de Karim",
-      "instruction": "Tape  passwd karim  puis invente un mot de passe fort.",
+      "instruction": "Remplace le mot de passe compromis de Karim.",
       "explanation": [
         "[OK] Le mot de passe est changé : l'attaquant ne peut plus utiliser l'ancien.",
         "     Mais il est toujours dehors et peut recommencer à deviner. Il faut le bloquer."
@@ -199,7 +199,7 @@
     },
     {
       "title": "Bloque l'attaquant",
-      "instruction": "Tape  ufw deny  suivi de l'adresse IP de l'attaquant (trouvée à l'étape 3).",
+      "instruction": "Bloque l'adresse de la connexion suspecte dans le pare-feu.",
       "explanation": [],
       "hints": [
         "Même avec un nouveau mot de passe, l'attaquant peut continuer d'essayer. Il faut lui fermer la porte.",
@@ -212,6 +212,11 @@
       },
       "impliedByLater": false
     }
+  ],
+  "debrief": [
+    "Incident : après de nombreux échecs, une connexion suspecte a réussi sur le compte de Karim.",
+    "Correction : le mot de passe de Karim a été remplacé et l'adresse suspecte a été bloquée.",
+    "Vérification : contrôle la règle dans le pare-feu et surveille les nouvelles connexions dans auth.log."
   ],
   "lesson": [
     "FICHE DE COURS - L'attaque par force brute (OWASP A07)",

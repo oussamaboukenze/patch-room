@@ -94,10 +94,22 @@ namespace PatchRoom.Core
         };
         public readonly List<string> ownedTools = new List<string>();
 
+        // Niveaux des outils et des améliorations (id -> niveau acheté)
+        public readonly Dictionary<string, int> upgradeLevels = new Dictionary<string, int>();
+
         // Certifications : formations achetées, diplômes obtenus, jour du dernier examen (un essai par jour)
         public readonly List<string> certsBought = new List<string>();
         public readonly List<string> certs = new List<string>();
         public int lastExamDay;
+
+        // Formation Linux : obligatoire avant le premier client dans une nouvelle partie (optionnelle dans les anciennes)
+        public bool trainingRequired = true;
+        public bool linuxCertified;
+        public int trainingModule;        // modules déjà terminés (0 à 6)
+        public bool trainingIntroDone;
+
+        /// <summary>Les clients peuvent écrire seulement si la formation est validée (ou pas obligatoire).</summary>
+        public bool CanWork => !trainingRequired || linuxCertified;
 
         public bool HasCert(string id) => certs.Contains(id);
 
@@ -193,16 +205,70 @@ namespace PatchRoom.Core
         /// <summary>Points qu'il manque pour le titre suivant (0 = titre maximum).</summary>
         public int NextTitleAt => reputation < 25 ? 25 : reputation < 60 ? 60 : reputation < 120 ? 120 : 0;
 
-        // ---------- Bonus des outils du PatchStore ----------
+        // ---------- Bonus des outils et améliorations du PatchStore ----------
 
-        public bool HasTool(string id) => ownedTools.Contains(id);
-        public float MissionPayMultiplier => 1f + (HasTool("usb128") ? 0.05f : 0f) + (HasTool("rpi5") ? 0.10f : 0f) + (HasTool("ecran") ? 0.15f : 0f)
+        /// <summary>Niveau actuel d'un outil ou d'une amélioration. 0 = pas possédé.
+        /// Un outil présent dans ownedTools (ancienne sauvegarde) est considéré niveau 1.</summary>
+        public int UpgradeLevel(string id)
+        {
+            int lvl;
+            upgradeLevels.TryGetValue(id, out lvl);
+            if (lvl <= 0 && ownedTools.Contains(id)) lvl = 1;
+            return lvl;
+        }
+
+        /// <summary>Passe l'outil ou l'amélioration au niveau suivant (le prix est débité par l'appelant).</summary>
+        public bool Upgrade(string id)
+        {
+            var def = Upgrades.Find(id);
+            if (def == null) return false;
+            int lvl = UpgradeLevel(id);
+            if (lvl >= def.maxLevel) return false;
+            upgradeLevels[id] = lvl + 1;
+            return true;
+        }
+
+        public bool HasTool(string id) => UpgradeLevel(id) > 0;
+
+        // Barèmes par niveau (index = niveau). Le niveau 1 des outils garde les valeurs d'origine.
+        static readonly float[] UsbPay = { 0f, 0.05f, 0.08f, 0.12f };
+        static readonly float[] RpiPay = { 0f, 0.10f, 0.15f, 0.20f };
+        static readonly float[] EcranPay = { 0f, 0.15f, 0.22f, 0.30f };
+        static readonly float[] CasqueFatigue = { 1f, 0.8f, 0.7f, 0.6f };
+        static readonly float[] FidoLoss = { 1f, 0.5f, 0.35f, 0.25f };
+        static readonly float[] FidoReport = { 0f, 10f, 15f, 20f };
+        static readonly float[] LivreRep = { 0f, 1f, 2f, 3f };
+        static readonly float[] LivreQuiz = { 0f, 15f, 20f, 25f };
+        static readonly float[] PcTime = { 1f, 1.10f, 1.20f, 1.30f };
+        static readonly float[] LitHungerLoss = { 20f, 15f, 10f, 5f };
+        static readonly float[] LitWakeEnergy = { 60f, 70f, 80f, 90f };
+        static readonly float[] LitNapGain = { 40f, 50f, 60f, 70f };
+        static readonly float[] FibreChance = { 1f, 0.6f, 0.4f, 0.2f };
+        static readonly float[] FibreDuration = { 1f, 0.8f, 0.6f, 0.4f };
+
+        float At(string id, float[] values) => values[Mathf.Clamp(UpgradeLevel(id), 0, values.Length - 1)];
+
+        public float MissionPayMultiplier => 1f + At("usb128", UsbPay) + At("rpi5", RpiPay) + At("ecran", EcranPay)
                                              + Certifications.All.Where(c => HasCert(c.id)).Sum(c => c.payBonus);
-        public int MissionRepBonus => (HasTool("livre") ? 1 : 0) + Certifications.All.Where(c => HasCert(c.id)).Sum(c => c.repBonus);
-        public int QuizBonusExtra => HasTool("livre") ? 15 : 0;
-        public float EnergyDrainMultiplier => HasTool("casque") ? 0.8f : 1f;
-        public int PhishingReportBonusExtra => HasTool("fido2") ? 10 : 0;
-        public float PhishingLossMultiplier => HasTool("fido2") ? 0.5f : 1f;
+        public int MissionRepBonus => Mathf.RoundToInt(At("livre", LivreRep)) + Certifications.All.Where(c => HasCert(c.id)).Sum(c => c.repBonus);
+        public int QuizBonusExtra => Mathf.RoundToInt(At("livre", LivreQuiz));
+        public float EnergyDrainMultiplier => At("casque", CasqueFatigue);
+        public int PhishingReportBonusExtra => Mathf.RoundToInt(At("fido2", FidoReport));
+        public float PhishingLossMultiplier => At("fido2", FidoLoss) * (HasTool("antivirus") ? 0.75f : 1f);
+
+        // Phase 2 : PC plus puissant (tour d'atelier) -> plus de temps avant l'heure limite
+        public float TicketTimeMultiplier => At("pc", PcTime);
+        // Phase 3 : lit ergonomique
+        public float SleepHungerLoss => At("lit", LitHungerLoss);
+        public float PassOutWakeEnergy => At("lit", LitWakeEnergy);
+        public float NapEnergyGain => At("lit", LitNapGain);
+        // Phase 3 : box fibre
+        public float InternetOutageChanceMultiplier => At("fibre", FibreChance);
+        public float InternetOutageDurationMultiplier => At("fibre", FibreDuration);
+        // Phase 4 : logiciels (achat unique)
+        public float PersonalAttackChanceMultiplier => HasTool("vpn") ? 0.5f : 1f;
+        public float PersonalFixTimeBonus => HasTool("antivirus") ? 60f : 0f;
+        public float PersonalTheftMultiplier => HasTool("sauvegarde") ? 0.5f : 1f;
 
 #if UNITY_EDITOR
         // Raccourci de test (éditeur seulement) : F9 = +1000 DH

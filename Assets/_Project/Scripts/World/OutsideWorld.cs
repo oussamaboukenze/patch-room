@@ -22,7 +22,7 @@ namespace PatchRoom.World
 
         // Le supermarché (coordonnées locales du quartier)
         const float StoreX0 = 12f, StoreX1 = 28f, StoreZ0 = -30f, StoreZ1 = -16f;
-        public const float OpenHour = 8f, CloseHour = 21f;
+        public const float OpenHour = 9f, CloseHour = 22f;
 
         [System.NonSerialized] public FirstPersonController player;
         [System.NonSerialized] public PlayerInteraction interaction;
@@ -41,11 +41,72 @@ namespace PatchRoom.World
         readonly List<Light> streetLights = new List<Light>();
         readonly List<Light> storeLights = new List<Light>();
         bool wasInStore;
+        bool streetArtPreview;
 
         // ce qu'on remet en place en rentrant
         Color savedSky, savedEquator, savedGround, savedBackground;
         CameraClearFlags savedClear;
         bool savedFog;
+        Material sunnySky, indoorSky;
+        UnityEngine.Rendering.AmbientMode indoorAmbient;
+        UnityEngine.Rendering.DefaultReflectionMode indoorReflection;
+        Texture indoorCube;
+        bool daylightSky;
+        Camera titleView;
+
+        public System.Action ShowStreetTitle(Camera view)
+        {
+            var oldSky = RenderSettings.skybox;
+            var oldAmbient = RenderSettings.ambientMode;
+            var oldReflection = RenderSettings.defaultReflectionMode;
+            var oldCube = RenderSettings.customReflectionTexture;
+            var colors = new[] { RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor, RenderSettings.fogColor };
+            bool fog = RenderSettings.fog, wasDaylight = daylightSky, dome = sky.gameObject.activeSelf, sunOn = sun.enabled;
+            float nearFog = RenderSettings.fogStartDistance, farFog = RenderSettings.fogEndDistance;
+            var fogMode = RenderSettings.fogMode;
+            titleView = view;
+            sun.enabled = true;
+            UpdateLighting();
+            return () =>
+            {
+                titleView = null;
+                daylightSky = wasDaylight;
+                sun.enabled = sunOn;
+                sky.gameObject.SetActive(dome);
+                RenderSettings.skybox = oldSky;
+                RenderSettings.ambientMode = oldAmbient;
+                RenderSettings.defaultReflectionMode = oldReflection;
+                RenderSettings.customReflectionTexture = oldCube;
+                RenderSettings.ambientSkyColor = colors[0];
+                RenderSettings.ambientEquatorColor = colors[1];
+                RenderSettings.ambientGroundColor = colors[2];
+                RenderSettings.fogColor = colors[3];
+                RenderSettings.fogMode = fogMode;
+                RenderSettings.fogStartDistance = nearFog;
+                RenderSettings.fogEndDistance = farFog;
+                RenderSettings.fog = fog;
+                if (IsOutside) UpdateLighting();
+                DynamicGI.UpdateEnvironment();
+            };
+        }
+
+        void RememberEnvironment()
+        {
+            indoorSky = RenderSettings.skybox;
+            indoorAmbient = RenderSettings.ambientMode;
+            indoorReflection = RenderSettings.defaultReflectionMode;
+            indoorCube = RenderSettings.customReflectionTexture;
+        }
+
+        void RestoreEnvironment()
+        {
+            daylightSky = false;
+            RenderSettings.skybox = indoorSky;
+            RenderSettings.ambientMode = indoorAmbient;
+            RenderSettings.defaultReflectionMode = indoorReflection;
+            RenderSettings.customReflectionTexture = indoorCube;
+            DynamicGI.UpdateEnvironment();
+        }
 
         public static bool StoreOpen
         {
@@ -61,6 +122,7 @@ namespace PatchRoom.World
         void Awake()
         {
             Instance = this;
+            streetArtPreview = true;
             Build();
         }
 
@@ -77,6 +139,7 @@ namespace PatchRoom.World
         public void GoOutside()
         {
             if (IsOutside) return;
+            RememberEnvironment();
             savedSky = RenderSettings.ambientSkyColor;
             savedEquator = RenderSettings.ambientEquatorColor;
             savedGround = RenderSettings.ambientGroundColor;
@@ -85,10 +148,11 @@ namespace PatchRoom.World
 
             IsOutside = true;
             sun.enabled = true;
+            if (sky != null) sky.gameObject.SetActive(true);
             Teleport(Origin + new Vector3(0f, 0.05f, -1.4f), 180f);   // dos à l'immeuble, face à la rue
             UpdateLighting();
             Sfx.Play("door", 0.7f);
-            interaction?.ShowMessage("Te voilà dans la rue. Le supermarché est en face (ouvert de 8:00 à 21:00).", 6f);
+            interaction?.ShowMessage("Te voilà dans la rue. Le supermarché est en face (ouvert de 09:00 à 22:00).", 6f);
         }
 
         /// <summary>On rentre chez soi. Les courses payées sont posées près de la porte (à ranger dans le frigo).</summary>
@@ -96,7 +160,9 @@ namespace PatchRoom.World
         {
             if (!IsOutside) return;
             IsOutside = false;
+            RestoreEnvironment();
             sun.enabled = false;
+            if (sky != null) sky.gameObject.SetActive(false);
             RenderSettings.ambientSkyColor = savedSky;
             RenderSettings.ambientEquatorColor = savedEquator;
             RenderSettings.ambientGroundColor = savedGround;
@@ -138,6 +204,7 @@ namespace PatchRoom.World
         public void RestoreOutside()
         {
             if (IsOutside) return;
+            RememberEnvironment();
             savedSky = RenderSettings.ambientSkyColor;
             savedEquator = RenderSettings.ambientEquatorColor;
             savedGround = RenderSettings.ambientGroundColor;
@@ -145,14 +212,16 @@ namespace PatchRoom.World
             if (cam != null) { savedClear = cam.clearFlags; savedBackground = cam.backgroundColor; }
             IsOutside = true;
             sun.enabled = true;
+            if (sky != null) sky.gameObject.SetActive(true);
             UpdateLighting();
         }
 
         void Update()
         {
+            if (!IsOutside && !titleView) return;
             UpdateTrafficLights();
             RefreshPriceTags();
-            if (!IsOutside) return;
+            if (!IsOutside || titleView) return;
             UpdateLighting();
 
             // On quitte le magasin avec des articles pas payés : ils retournent en rayon
@@ -178,7 +247,8 @@ namespace PatchRoom.World
 
         void UpdateLighting()
         {
-            float h = DayCycle.Instance != null ? DayCycle.Instance.Minutes / 60f % 24f : 12f;
+            var lightingCamera = titleView ? titleView : cam;
+            float h = !titleView && DayCycle.Instance != null ? DayCycle.Instance.Minutes / 60f % 24f : 12f;
             // 0 = nuit, 1 = plein jour (lever 6h-8h, coucher 18h-20h30)
             float day = h < 6f || h > 20.5f ? 0f
                       : h < 8f ? Mathf.InverseLerp(6f, 8f, h)
@@ -187,19 +257,26 @@ namespace PatchRoom.World
             float dusk = h > 16.5f && h < 21f ? 1f - Mathf.Abs(h - 18.8f) / 2.2f : 0f;
             dusk = Mathf.Clamp01(dusk);
 
-            sun.intensity = Mathf.Lerp(0.08f, 1.25f, day);
+            sun.intensity = streetArtPreview ? Mathf.Lerp(0.045f, 1.12f, day) : Mathf.Lerp(0.08f, 1.25f, day);
             sun.color = Color.Lerp(Color.Lerp(new Color(0.55f, 0.62f, 0.9f), new Color(1f, 0.96f, 0.88f), day), new Color(1f, 0.6f, 0.35f), dusk * 0.7f);
-            float sunAngle = Mathf.Lerp(8f, 55f, day);
+            float sunAngle = streetArtPreview
+                ? Mathf.Lerp(3f, 62f, Mathf.Max(0f, Mathf.Sin((h - 6f) * Mathf.PI / 14.5f)))
+                : Mathf.Lerp(8f, 55f, day);
             sun.transform.rotation = Quaternion.Euler(sunAngle, -35f + (h - 12f) * 8f, 0f);
 
             var skyDay = new Color(0.52f, 0.72f, 0.95f);
             var skyNight = new Color(0.02f, 0.03f, 0.08f);
             var skyDusk = new Color(0.95f, 0.52f, 0.32f);
-            var sky = Color.Lerp(Color.Lerp(skyNight, skyDay, day), skyDusk, dusk * 0.6f);
-            if (cam != null)
+            var skyColor = Color.Lerp(Color.Lerp(skyNight, skyDay, day), skyDusk, dusk * 0.6f);
+            if (sky != null && lightingCamera != null)
             {
-                cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = sky;
+                sky.Follow(lightingCamera.transform, day, dusk * 0.85f, sun.transform.forward);
+                skyColor = sky.Horizon;   // le brouillard prend la couleur du bas du ciel
+            }
+            if (lightingCamera != null)
+            {
+                lightingCamera.clearFlags = CameraClearFlags.SolidColor;
+                lightingCamera.backgroundColor = skyColor;
             }
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.08f, 0.09f, 0.14f), new Color(0.55f, 0.6f, 0.7f), day);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.06f, 0.06f, 0.08f), new Color(0.45f, 0.45f, 0.45f), day);
@@ -208,7 +285,39 @@ namespace PatchRoom.World
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogStartDistance = 28f;
             RenderSettings.fogEndDistance = 110f;
-            RenderSettings.fogColor = sky;
+            RenderSettings.fogColor = skyColor;
+            sunnySky ??= Resources.Load<Material>("StreetSky/Sunny");
+            bool clearDay = sunnySky && day > 0.96f && dusk < 0.25f;
+            if (clearDay != daylightSky)
+            {
+                if (clearDay)
+                {
+                    daylightSky = true;
+                    RenderSettings.skybox = sunnySky;
+                    RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+                    RenderSettings.customReflectionTexture = sunnySky.GetTexture("_Tex");
+                    RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
+                    DynamicGI.UpdateEnvironment();
+                }
+                else RestoreEnvironment();
+                sky.gameObject.SetActive(!clearDay);
+            }
+            if (clearDay)
+            {
+                if (lightingCamera) lightingCamera.clearFlags = CameraClearFlags.Skybox;
+                sun.transform.rotation = Quaternion.Euler(40f, 137f + (h - 12f) * 8f, 0f);
+                sun.color = Mathf.CorrelatedColorTemperatureToRGB(5500);
+                sun.intensity = 1.32f;
+                RenderSettings.fogStartDistance = 42f;
+                RenderSettings.fogEndDistance = 170f;
+                RenderSettings.fogColor = new Color(0.70f, 0.77f, 0.84f);
+            }
+            if (streetArtPreview && !clearDay)
+            {
+                RenderSettings.fogStartDistance = Mathf.Lerp(33f, 44f, day);
+                RenderSettings.fogEndDistance = Mathf.Lerp(96f, 150f, day);
+                RenderSettings.fogColor = Color.Lerp(skyColor, new Color(0.57f, 0.59f, 0.56f), day * 0.22f);
+            }
 
             bool lampsOn = day < 0.6f;
             foreach (var l in streetLights) l.enabled = lampsOn;
@@ -252,6 +361,7 @@ namespace PatchRoom.World
         readonly List<Renderer>[] trafficLamps = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         Material[] trafficOn, trafficOff;
         [System.NonSerialized] public Npc cashier;
+        SkyDome sky;
 
         /// <summary>Une étiquette de prix en rayon (change avec les promos du jour).</summary>
         class PriceTagView { public FoodItem food; public Renderer tag; public GameObject flag; }
@@ -282,6 +392,7 @@ namespace PatchRoom.World
         {
             root = new GameObject("Outside").transform;
             root.position = Origin;
+            Visuals.CreateStreetGrade(root);
 
             var sunGo = new GameObject("Sun");
             sunGo.transform.SetParent(root, false);
@@ -289,6 +400,9 @@ namespace PatchRoom.World
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
             sun.enabled = false;
+
+            sky = SkyDome.Create(root);   // vrai ciel : nuages, coucher de soleil, étoiles
+            sky.gameObject.SetActive(IsOutside);
 
             lampGlow = new Material(Mat(new Color(1f, 0.95f, 0.85f), 0.8f, Color.black));
             lampGlow.EnableKeyword("_EMISSION");
@@ -303,6 +417,67 @@ namespace PatchRoom.World
             Wall(new Vector3(40f, 2f, -8f), new Vector3(0.5f, 4f, 16f));
 
             BuildStore();
+            if (streetArtPreview) BuildStreetArtDetails();
+            StreetModels.Place("FireHydrant", root, new Vector3(14.6f, 0f, -12.55f), Quaternion.Euler(0, 23f, 0));
+        }
+
+        void BuildStreetArtDetails()
+        {
+            // Mobilier derrière la bordure, sans collider ni changement de circulation.
+            var stone = Materials.Textured(ProceduralTextures.Plaster(), new Vector2(3f, 1f),
+                new Color(0.62f, 0.51f, 0.39f), 0.23f, ProceduralTextures.PlasterNormal(), 0.45f);
+            var soil = Mat(new Color(0.20f, 0.15f, 0.11f), 0.14f);
+            var tile = Mat(new Color(0.19f, 0.34f, 0.29f), 0.42f);
+            var frame = Mat(new Color(0.12f, 0.23f, 0.19f), 0.32f);
+            var bronze = Mat(new Color(0.58f, 0.36f, 0.17f), 0.44f);
+            // Pierre au pied de la vitrine et encadrement de l'entrée. La porte reste libre.
+            foreach (float x in new[] { 12.12f, 17.68f, 22.32f, 27.88f })
+            {
+                Box("MarketStonePier", new Vector3(x, 1.78f, -15.834f), new Vector3(0.24f, 3.56f, 0.27f), stone, false);
+                Box("MarketPierBase", new Vector3(x, 0.25f, -15.81f), new Vector3(0.32f, 0.50f, 0.31f), frame, false);
+            }
+            foreach (float x in new[] { 16f, 24f })
+            {
+                Box("MarketStonePlinth", new Vector3(x, 0.28f, -15.81f), new Vector3(3.05f, 0.56f, 0.20f), stone, false);
+                Box("MarketPlinthCap", new Vector3(x, 0.56f, -15.80f), new Vector3(3.1f, 0.045f, 0.23f), bronze, false);
+            }
+            Box("MarketCornice", new Vector3(20f, 4.81f, -15.78f), new Vector3(16.45f, 0.16f, 0.57f), stone, false);
+            var iron = Mat(new Color(.15f,.17f,.16f), .31f);
+            for (int site = 0; site < 3; site++)
+            {
+                float x = 11.7f + site * 8.3f;
+                Box("Storm drain frame", new Vector3(x,-.067f,-11.62f), new Vector3(.55f,.003f,.29f), iron, false);
+                for (int slot=0;slot<6;slot++)
+                    Box("Storm drain slot", new Vector3(x-.21f+slot*.082f,-.064f,-11.62f),
+                        new Vector3(.031f,.003f,.23f), soil, false);
+            }
+            Box("Market address tile", new Vector3(22.61f,2.67f,-15.63f), new Vector3(.41f,.28f,.038f), tile, false);
+            MarketLabel(root, new Vector3(22.61f,2.67f,-15.60f), "20", .15f, facesStreet: true);
+            foreach (float x in new[] { 13.3f, 16f, 24f, 27f })
+            {
+                Box("StonePlanter", new Vector3(x, 0.17f, -15.22f), new Vector3(0.85f, 0.34f, 0.58f), stone, false);
+                Box("GlazedPlanterRim", new Vector3(x, 0.34f, -15.22f), new Vector3(0.9f, 0.055f, 0.62f), tile, false);
+                Box("PlanterSoil", new Vector3(x, 0.371f, -15.22f), new Vector3(0.74f, 0.015f, 0.45f), soil, false);
+                for (int i = 0; i < 5; i++)
+                {
+                    float offset = (i - 2) * 0.135f;
+                    var green = Mat(i % 2 == 0 ? new Color(0.25f, 0.37f, 0.19f) : new Color(0.36f, 0.44f, 0.25f), 0.24f);
+                    Sphere("PlanterLeaves", new Vector3(x + offset, 0.47f + (i % 2) * 0.07f, -15.22f),
+                        new Vector3(0.22f, 0.24f, 0.33f), green, root);
+                }
+            }
+
+            var repair = Materials.Textured(ProceduralTextures.Asphalt(), new Vector2(1.8f, 0.8f),
+                new Color(0.27f, 0.26f, 0.245f), 0.16f, ProceduralTextures.AsphaltNormal(), 0.45f);
+            foreach (float x in new[] { 1.8f, 8.2f, 12.4f, 29.8f, 34.1f })
+            {
+                var patch = Box("RoadResurfacing", new Vector3(x, -0.068f, x < 14f ? -6.5f : -10.4f),
+                    new Vector3(1.5f + Hash01((int)x) * 1.7f, 0.002f, 0.48f), repair, false);
+                patch.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var stains = StreetDetails.Wear(false);
+            foreach (float x in new[] { 10.8f, 16.2f, 24.3f, -8f })
+                Box("Parking wear", new Vector3(x,-.066f,-10.9f),new Vector3(1.7f,.002f,.84f),stains,false);
         }
 
         // ---------------------------------------------------------------------
@@ -311,20 +486,14 @@ namespace PatchRoom.World
 
         void BuildGround()
         {
-            var asphalt = Materials.Textured(ProceduralTextures.Asphalt(), new Vector2(24f, 2.4f), new Color(0.3f, 0.3f, 0.32f), 0.2f,
-                ProceduralTextures.AsphaltNormal(), 0.8f);
-            var pavers = Materials.Textured(ProceduralTextures.Pavers(), new Vector2(60f, 3f), new Color(0.78f, 0.72f, 0.64f), 0.25f,
-                ProceduralTextures.PaversNormal(), 0.9f);
             var white = Mat(new Color(0.93f, 0.93f, 0.9f), 0.35f);
             var curb = Mat(new Color(0.62f, 0.6f, 0.58f), 0.2f);
             var curbRed = Mat(new Color(0.75f, 0.12f, 0.1f), 0.3f);
             var metal = Mat(new Color(0.12f, 0.12f, 0.13f), 0.5f);
 
             // La rue continue au-delà de la zone où l'on peut marcher (elle se perd dans la brume)
-            var asphaltLong = Materials.Textured(ProceduralTextures.Asphalt(), new Vector2(48f, 2.4f), new Color(0.3f, 0.3f, 0.32f), 0.2f,
-                ProceduralTextures.AsphaltNormal(), 0.8f);
-            var paversLong = Materials.Textured(ProceduralTextures.Pavers(), new Vector2(120f, 3f), new Color(0.78f, 0.72f, 0.64f), 0.25f,
-                ProceduralTextures.PaversNormal(), 0.9f);
+            var asphaltLong = Materials.StreetSurface("asphalt_04", new Vector2(160, 8), 4.04f, Color.white);
+            var paversLong = Materials.StreetSurface("concrete_pavement", new Vector2(160, 4), 1.8f, Color.white);
             Box("SidewalkNear", new Vector3(0, -0.05f, -2f), new Vector3(160, 0.1f, 4), paversLong);
             Box("Road", new Vector3(0, -0.12f, -8f), new Vector3(160, 0.1f, 8), asphaltLong);
             Box("SidewalkFar", new Vector3(0, -0.05f, -14f), new Vector3(160, 0.1f, 4), paversLong);
@@ -340,11 +509,12 @@ namespace PatchRoom.World
             }
 
             // Marquages : ligne centrale discontinue, lignes de stop, passage piéton
+            var roadPaint = StreetDetails.Wear(true);
             for (float x = -78f; x < 78f; x += 5f)
                 if (x + 1.25f < CrossX0 - 1f || x - 1.25f > CrossX1 + 1f)
                     Box("Line", new Vector3(x, -0.066f, -8f), new Vector3(2.5f, 0.01f, 0.14f), white, false);
             for (int i = 0; i < 7; i++)
-                Box("Zebra", new Vector3(CrossX0 + 0.3f + i * 0.85f, -0.066f, -8f), new Vector3(0.5f, 0.01f, 7.4f), white, false);
+                Box("Zebra", new Vector3(CrossX0 + 0.3f + i * 0.85f, -0.066f, -8f), new Vector3(0.5f, 0.01f, 7.4f), roadPaint, false);
             Box("StopLine", new Vector3(CrossX0 - 1.2f, -0.066f, -6f), new Vector3(0.3f, 0.01f, 3.8f), white, false);
             Box("StopLine", new Vector3(CrossX1 + 1.2f, -0.066f, -10f), new Vector3(0.3f, 0.01f, 3.8f), white, false);
 
@@ -368,11 +538,17 @@ namespace PatchRoom.World
         /// </summary>
         void Block(float x0, float x1, float front, int side, int floors, Color wall, Color shutters, int style, int seed, string ground)
         {
+            if (streetArtPreview)
+            {
+                var sand = new Color(0.76f, 0.63f, 0.48f);
+                var terracotta = new Color(0.63f, 0.40f, 0.30f);
+                wall = Color.Lerp(wall, Color.Lerp(sand, terracotta, Hash01(seed + 79) * 0.65f), 0.64f);
+            }
             float w = x1 - x0, cx = (x0 + x1) / 2f;
             const float groundH = 3.6f, floorH = 3f;
             float top = groundH + floors * floorH;
             float zc = front + side * 0.3f;   // centre du mur (épaisseur 0.6)
-            var plaster = Materials.Textured(ProceduralTextures.Plaster(), new Vector2(w / 4f, 1f), wall * 0.92f, 0.15f, ProceduralTextures.PlasterNormal(), 0.6f);
+            var plaster = Materials.StreetSurface("plastered_wall_04", new Vector2(w, groundH), 3.2f, Color.Lerp(Color.white, wall, 0.45f));
 
             // Étages : la texture contient 4 x 4 fenêtres de 3 m
             var mat = new Material(Materials.Textured(ProceduralTextures.Facade(style, wall, shutters, seed), new Vector2(w / 12f, floors / 4f), Color.white, 0.18f));
@@ -380,13 +556,50 @@ namespace PatchRoom.World
             mat.SetTexture("_EmissionMap", ProceduralTextures.FacadeLights(style, seed));
             mat.SetColor("_EmissionColor", Color.black);
             facadeMats.Add(mat);
-            Box("Facade", new Vector3(cx, groundH + floors * floorH / 2f, zc), new Vector3(w, floors * floorH, 0.6f), mat);
+            var facade = Box("Facade", new Vector3(cx, groundH + floors * floorH / 2f, zc), new Vector3(w, floors * floorH, 0.6f), mat);
+            var frontModel = StreetModels.Place("UpperFacade", root, new Vector3(cx, groundH, front),
+                Quaternion.Euler(0f, side > 0 ? 180f : 0f, 0f));
+            if (frontModel)
+            {
+                frontModel.transform.localScale = Vector3.Scale(frontModel.transform.localScale, new Vector3(w, floors * floorH, 1f));
+                facade.GetComponent<Renderer>().enabled = false;
+            }
+            else
+            {
+                facade.GetComponent<Renderer>().sharedMaterial = Materials.StreetSurface("plastered_wall_04",
+                    new Vector2(w, floors * floorH), 3.2f, Color.Lerp(Color.white, wall, 0.65f));
+                var reveal = Mat(new Color(.20f, .19f, .16f), .22f);
+                var frame = Materials.Metal(new Color(.33f, .31f, .26f), .46f, .38f);
+                var pane = Materials.Metal(new Color(.12f, .19f, .22f), .91f, .38f);
+                var litPane = new Material(pane);
+                litPane.EnableKeyword("_EMISSION");
+                facadeMats.Add(litPane);
+                int bays = Mathf.Max(1, Mathf.RoundToInt(w / 3f));
+                for (int row = 0; row < floors; row++)
+                    for (int col = 0; col < bays; col++)
+                    {
+                        float x = x0 + (col + .5f) * w / bays;
+                        float y = groundH + (row + .55f) * floorH;
+                        Box("Window reveal", new Vector3(x,y,front-side*.025f),new Vector3(1.56f,1.62f,.07f),reveal,false);
+                        Box("Glazing",new Vector3(x,y,front-side*.071f),new Vector3(1.39f,1.46f,.026f),
+                            Hash01(seed + row * 47 + col * 23) < .22f ? litPane : pane,false);
+                        Box("Window mullion",new Vector3(x,y,front-side*.10f),new Vector3(.045f,1.47f,.05f),frame,false);
+                        Box("Stone sill",new Vector3(x,y-.83f,front-side*.10f),new Vector3(1.68f,.105f,.25f),plaster,false);
+                    }
+            }
             if (ground != "store") Box("GroundFloor", new Vector3(cx, groundH / 2f, zc + side * 0.15f), new Vector3(w, groundH, 0.3f), plaster);
             // Corniche, acrotère et séparation entre immeubles
             var trim = Mat(wall * 0.78f, 0.2f);
             Box("Cornice", new Vector3(cx, groundH, front - side * 0.12f), new Vector3(w, 0.25f, 0.25f), trim, false);
             Box("Parapet", new Vector3(cx, top + 0.45f, zc), new Vector3(w, 0.9f, 0.7f), trim);
             Box("Pilaster", new Vector3(x0 + 0.15f, top / 2f, front - side * 0.08f), new Vector3(0.3f, top, 0.16f), trim, false);
+            if (streetArtPreview)
+            {
+                var sill = Mat(wall * 0.86f, 0.28f);
+                for (int floor = 1; floor < floors; floor++)
+                    Box("FacadeStringCourse", new Vector3(cx, groundH + floor * floorH, front - side * 0.045f),
+                        new Vector3(w, 0.095f, 0.145f), sill, false);
+            }
 
             // Balcons (un sur deux) avec garde-corps en fer
             var iron = Mat(new Color(0.1f, 0.1f, 0.1f), 0.5f);
@@ -647,7 +860,8 @@ namespace PatchRoom.World
                 y += 0.78f; r *= 0.95f;
             }
             Sphere("Crown", new Vector3(0, y, 0), new Vector3(0.5f, 0.5f, 0.5f), Mat(new Color(0.4f, 0.32f, 0.2f), 0.1f), tree);
-            for (int k = 0; k < 12; k++)
+            if (streetArtPreview) StreetDetails.PalmCrown(tree, y, seed);
+            else for (int k = 0; k < 12; k++)
             {
                 var pivot = new GameObject("Frond").transform;
                 pivot.SetParent(tree, false);
@@ -675,6 +889,11 @@ namespace PatchRoom.World
         {
             Box("Grate", p + new Vector3(0, -0.04f, 0), new Vector3(1.1f, 0.02f, 1.1f), Mat(new Color(0.12f, 0.12f, 0.12f), 0.5f), false);
             Cyl("Trunk", p + new Vector3(0, 1f, 0), 0.1f, 2f, Mat(new Color(0.38f, 0.3f, 0.22f), 0.15f));
+            if (streetArtPreview)
+            {
+                BuildCitrusCanopy(p, seed);
+                return;
+            }
             var leaves = Mat(new Color(0.13f, 0.33f, 0.12f), 0.35f);
             var leaves2 = Mat(new Color(0.18f, 0.4f, 0.15f), 0.35f);
             var orange = Mat(new Color(1f, 0.55f, 0.05f), 0.5f);
@@ -695,6 +914,69 @@ namespace PatchRoom.World
             }
         }
 
+        void BuildCitrusCanopy(Vector3 position, int seed)
+        {
+            var bark = Materials.Textured(ProceduralTextures.Bark(), new Vector2(1f, 2f), new Color(.54f,.41f,.30f), .17f);
+            var foliage = new[] { Mat(new Color(.13f,.28f,.09f),.28f), Mat(new Color(.21f,.37f,.12f),.29f), Mat(new Color(.33f,.46f,.17f),.32f) };
+            var fruit = Mat(new Color(.86f,.41f,.065f), .3f);
+            var vertices = new List<Vector3>(4200);
+            var triangles = new[] { new List<int>(), new List<int>(), new List<int>() };
+            for (int branch = 0; branch < 9; branch++)
+            {
+                float angle = branch * 2.39996f + seed;
+                var radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                float spread = Mathf.Lerp(.46f, 1.02f, Hash01(seed * 19 + branch * 31));
+                var start = new Vector3(0f, 1.55f + branch * .056f, 0f);
+                var tip = radial * spread + Vector3.up * (2.15f + Hash01(seed + branch * 17) * .85f);
+                var delta = tip - start;
+                var limb = Cyl("Citrus branch", position + (start + tip) * .5f, .034f, delta.magnitude, bark, null, false);
+                limb.transform.localRotation = Quaternion.FromToRotation(Vector3.up, delta);
+                for (int leaf = 0; leaf < 80; leaf++)
+                {
+                    int key = seed * 701 + branch * 911 + leaf * 37;
+                    float spin = 6.2832f * Hash01(key);
+                    float lift = Hash01(key + 7) * 2f - 1f;
+                    float radius = Mathf.Sqrt(Mathf.Max(0f, 1f - lift * lift)) * Mathf.Pow(Hash01(key + 11), .35f);
+                    var offset = new Vector3(Mathf.Cos(spin) * radius * .64f, lift * .51f, Mathf.Sin(spin) * radius * .65f);
+                    var axis = Quaternion.Euler(Hash01(key + 13) * 110f - 55f, Hash01(key + 17) * 360f, Hash01(key + 23) * 95f - 48f);
+                    AddFoldedLeaf(vertices, triangles[(leaf + branch) % foliage.Length], tip + offset, axis,
+                        Mathf.Lerp(.13f, .25f, Hash01(key + 29)));
+                }
+                if (branch % 2 == 0)
+                    Sphere("Citrus fruit", position + tip + new Vector3(.05f, -.32f, -.13f), Vector3.one * .105f, fruit);
+            }
+
+            var mesh = new Mesh { name = "Citrus foliage" };
+            mesh.SetVertices(vertices);
+            mesh.subMeshCount = foliage.Length;
+            for (int i = 0; i < foliage.Length; i++) mesh.SetTriangles(triangles[i], i);
+            mesh.RecalculateNormals();
+            var crown = AddCarMesh(root, mesh, foliage[0]);
+            crown.localPosition = position;
+            crown.GetComponent<MeshRenderer>().sharedMaterials = foliage;
+        }
+
+        static void AddFoldedLeaf(List<Vector3> vertices, List<int> triangles, Vector3 center, Quaternion rotation, float length)
+        {
+            int i = vertices.Count;
+            vertices.Add(center + rotation * new Vector3(0f, 0f, -length * .50f));
+            vertices.Add(center + rotation * new Vector3(-length * .24f, 0f, 0f));
+            vertices.Add(center + rotation * new Vector3(0f, 0f, length * .50f));
+            vertices.Add(center + rotation * new Vector3(length * .24f, 0f, 0f));
+            vertices.Add(center + rotation * new Vector3(0f, length * .11f, 0f));
+            int count = triangles.Count;
+            triangles.Add(i); triangles.Add(i+1); triangles.Add(i+4);
+            triangles.Add(i+1); triangles.Add(i+2); triangles.Add(i+4);
+            triangles.Add(i+2); triangles.Add(i+3); triangles.Add(i+4);
+            triangles.Add(i+3); triangles.Add(i); triangles.Add(i+4);
+            // L'autre face possède ses propres normales, comme une feuille éclairée des deux côtés.
+            for (int v = 0; v < 5; v++) vertices.Add(vertices[i + v]);
+            for (int t = count; t < count + 12; t += 3)
+            {
+                triangles.Add(triangles[t]+5); triangles.Add(triangles[t+2]+5); triangles.Add(triangles[t+1]+5);
+            }
+        }
+
         void Bench(Vector3 p, float yaw)
         {
             var g = new GameObject("Bench").transform;
@@ -710,6 +992,9 @@ namespace PatchRoom.World
                 Box("Leg", new Vector3(x, 0.22f, 0), new Vector3(0.06f, 0.45f, 0.45f), metal, false, g);
                 Box("BackLeg", new Vector3(x, 0.65f, 0.27f), new Vector3(0.06f, 0.5f, 0.05f), metal, false, g);
             }
+            var original = g.GetComponentsInChildren<Renderer>();
+            if (StreetModels.Place("Bench", g, Vector3.zero, Quaternion.identity))
+                foreach (var renderer in original) renderer.enabled = false;
         }
 
         void Bin(Vector3 p)
@@ -759,11 +1044,16 @@ namespace PatchRoom.World
             g.SetParent(parent, false);
             g.localPosition = p;
             g.localRotation = Quaternion.Euler(0, yaw, 0);
-            var paint = Mat(color, 0.82f);
+            var paint = Materials.Metal(color, 0.85f, 0.6f);
             var dark = Mat(new Color(0.06f, 0.06f, 0.07f), 0.3f);
             var plastic = Mat(new Color(0.12f, 0.12f, 0.13f), 0.35f);
             var glass = Materials.Glass(new Color(0.12f, 0.16f, 0.2f), 0.85f);
-            var chrome = Mat(new Color(0.75f, 0.76f, 0.78f), 0.9f);
+            var chrome = Materials.Metal(new Color(0.75f, 0.76f, 0.78f), 0.9f, 0.95f);
+            if (streetArtPreview)
+            {
+                BuildPreviewCar(g, paint, dark, chrome, taxi);
+                return g;
+            }
             Box("Body", new Vector3(0, 0.6f, 0), new Vector3(4.2f, 0.6f, 1.76f), paint, true, g);
             Box("Hood", new Vector3(1.45f, 0.93f, 0), new Vector3(1.25f, 0.08f, 1.68f), paint, false, g);
             Box("Trunk", new Vector3(-1.62f, 0.95f, 0), new Vector3(0.9f, 0.1f, 1.68f), paint, false, g);
@@ -809,6 +1099,136 @@ namespace PatchRoom.World
                 Box("TaxiRack", new Vector3(-0.2f, 1.49f, 0), new Vector3(0.9f, 0.04f, 1.2f), dark, false, g);
             }
             return g;
+        }
+
+        static Mesh previewBody, previewCabin, previewRoof, previewSpokes;
+
+        void BuildPreviewCar(Transform parent, Material paint, Material rubber, Material chrome, bool taxi)
+        {
+            AddCarCollider(parent, new Vector3(0, 0.6f, 0), new Vector3(4.2f, 0.6f, 1.76f));
+            AddCarCollider(parent, new Vector3(-0.2f, 1.18f, 0), new Vector3(1.75f, 0.5f, 1.56f));
+            if (StreetModels.Place(taxi ? "Taxi" : "Sedan", parent, Vector3.zero, Quaternion.identity)) return;
+            if (previewBody == null)
+            {
+                previewBody = MakeCarShell("Sedan body",
+                    new[] { -2.16f, -1.99f, -1.76f, -1.60f, -1.32f, -1.04f, -0.88f, 0.88f, 1.04f, 1.32f, 1.60f, 1.76f, 1.99f, 2.16f },
+                    new[] { .67f,.79f,.90f,.92f,.92f,.92f,.90f,.90f,.91f,.91f,.90f,.87f,.81f,.67f },
+                    new[] { .39f,.34f,.34f,.57f,.67f,.57f,.34f,.34f,.57f,.67f,.57f,.34f,.34f,.39f },
+                    new[] { .69f,.81f,.88f,.90f,.90f,.89f,.87f,.87f,.89f,.90f,.89f,.87f,.80f,.67f });
+                previewCabin = MakeCarShell("Sedan glazing", new[] { -1.39f,-.74f,.34f,1.04f },
+                    new[] {.93f,1.38f,1.38f,.94f}, new[] {.87f,.88f,.88f,.87f}, new[] {.69f,.76f,.76f,.68f}, .29f);
+                previewRoof = MakeCarShell("Sedan roof", new[] { -.80f,-.66f,.24f,.40f },
+                    new[] {1.382f,1.43f,1.43f,1.382f}, new[] {1.369f,1.37f,1.37f,1.369f}, new[] {.49f,.55f,.55f,.49f}, .08f);
+                previewSpokes = MakeRimSpokes();
+            }
+            AddCarMesh(parent, previewBody, paint);
+            AddCarMesh(parent, previewCabin, Mat(new Color(.075f,.13f,.16f), .81f));
+            AddCarMesh(parent, previewRoof, paint);
+
+            var lamp = Mat(new Color(.92f,.96f,1f), .72f, new Color(.64f,.72f,.83f));
+            var brake = Mat(new Color(.56f,.035f,.026f), .64f, new Color(.54f,.07f,.04f));
+            Box("Lower Grille", new Vector3(2.134f,.53f,0), new Vector3(.05f,.14f,.73f), rubber, false, parent);
+            Box("Rear Plate", new Vector3(-2.15f,.52f,0), new Vector3(.03f,.105f,.41f), chrome, false, parent);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Box("Headlamp", new Vector3(2.03f,.73f,.57f * side), new Vector3(.15f,.08f,.28f), lamp, false, parent)
+                    .transform.localRotation = Quaternion.Euler(0, side * 12f, 0);
+                Box("Tail lamp", new Vector3(-2.02f,.75f,.60f * side), new Vector3(.12f,.11f,.29f), brake, false, parent)
+                    .transform.localRotation = Quaternion.Euler(0, -side * 12f, 0);
+                var pillar = Box("Window pillar", new Vector3(-.22f,1.115f,.625f * side), new Vector3(.055f,.46f,.03f), rubber, false, parent);
+                pillar.transform.localRotation = Quaternion.Euler(-side * 19f,0,0);
+                Box("Mirror", new Vector3(.65f,1.01f,.875f * side), new Vector3(.17f,.095f,.13f), paint, false, parent);
+                foreach (float x in new[] { .23f,-.70f })
+                    Box("Door handle", new Vector3(x,.82f,.849f * side), new Vector3(.125f,.025f,.024f), chrome, false, parent);
+                foreach (float x in new[] { -1.32f, 1.32f })
+                {
+                    float z = .825f * side;
+                    Cyl("Tyre", new Vector3(x,.32f,z), .32f,.19f,rubber,parent,false).transform.localRotation = Quaternion.Euler(90,0,0);
+                    Cyl("Rim", new Vector3(x,.32f,.924f*side), .205f,.023f,chrome,parent,false).transform.localRotation = Quaternion.Euler(90,0,0);
+                    Cyl("Hub", new Vector3(x,.32f,.938f*side), .136f,.012f,rubber,parent,false).transform.localRotation = Quaternion.Euler(90,0,0);
+                    var spokes = AddCarMesh(parent, previewSpokes, chrome);
+                    spokes.localPosition = new Vector3(x, .32f, .95f * side);
+                    if (side < 0f) spokes.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                }
+            }
+            if (taxi)
+                Box("Taxi sign", new Vector3(-.2f,1.5f,0), new Vector3(.47f,.14f,.23f),
+                    Mat(new Color(1f,.77f,.20f),.4f,new Color(.85f,.57f,.10f)),false,parent);
+        }
+
+        static void AddCarCollider(Transform parent, Vector3 center, Vector3 size)
+        {
+            var collider = parent.gameObject.AddComponent<BoxCollider>();
+            collider.center = center;
+            collider.size = size;
+        }
+
+        static Transform AddCarMesh(Transform parent, Mesh mesh, Material material)
+        {
+            var part = new GameObject(mesh.name);
+            part.transform.SetParent(parent, false);
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return part.transform;
+        }
+
+        static Mesh MakeRimSpokes()
+        {
+            var vertices = new List<Vector3>(20);
+            var indices = new List<int>(30);
+            for (int spoke = 0; spoke < 5; spoke++)
+            {
+                var turn = Quaternion.Euler(0f, 0f, spoke * 72f);
+                int first = vertices.Count;
+                vertices.Add(turn * new Vector3(-.022f, .01f, 0f));
+                vertices.Add(turn * new Vector3(.022f, .01f, 0f));
+                vertices.Add(turn * new Vector3(.016f, .171f, 0f));
+                vertices.Add(turn * new Vector3(-.016f, .171f, 0f));
+                indices.AddRange(new[] { first, first+1, first+2, first, first+2, first+3 });
+            }
+            var mesh = new Mesh { name = "Five-spoke rim" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        static Mesh MakeCarShell(string label, float[] x, float[] top, float[] bottom, float[] width, float bevel = .12f)
+        {
+            const int sides = 8;
+            var points = new List<Vector3>(x.Length * sides);
+            var indices = new List<int>();
+            for (int ring = 0; ring < x.Length; ring++)
+            {
+                float y0=bottom[ring], y1=top[ring], z=width[ring];
+                float corner = (y1-y0) * .23f;
+                points.Add(new Vector3(x[ring],y0,-z*.83f));
+                points.Add(new Vector3(x[ring],y0+corner,-z));
+                points.Add(new Vector3(x[ring],y1-corner,-z));
+                points.Add(new Vector3(x[ring],y1,-z*(1f-bevel)));
+                points.Add(new Vector3(x[ring],y1,z*(1f-bevel)));
+                points.Add(new Vector3(x[ring],y1-corner,z));
+                points.Add(new Vector3(x[ring],y0+corner,z));
+                points.Add(new Vector3(x[ring],y0,z*.83f));
+                if (ring == 0) continue;
+                for (int i=0;i<sides;i++)
+                {
+                    int a=(ring-1)*sides+i, b=(ring-1)*sides+(i+1)%sides;
+                    indices.Add(a); indices.Add(b); indices.Add(a+sides);
+                    indices.Add(b); indices.Add(b+sides); indices.Add(a+sides);
+                }
+            }
+            int last=(x.Length-1)*sides;
+            for (int i=1;i<sides-1;i++)
+            {
+                indices.Add(0); indices.Add(i+1); indices.Add(i);
+                indices.Add(last); indices.Add(last+i); indices.Add(last+i+1);
+            }
+            var mesh = new Mesh { name = label };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            return mesh;
         }
 
         void MovingCar(float x, float z, int dir, Color color, bool taxi)
@@ -955,22 +1375,22 @@ namespace PatchRoom.World
             float cx = (StoreX0 + StoreX1) / 2f, cz = (StoreZ0 + StoreZ1) / 2f, w = StoreX1 - StoreX0, d = StoreZ1 - StoreZ0;
             const float H = 3.6f;
             const float doorX = 20f;
-            var wall = Materials.Textured(ProceduralTextures.Plaster(), new Vector2(4f, 1f), new Color(0.96f, 0.96f, 0.94f), 0.3f);
-            var floor = Materials.Textured(ProceduralTextures.Tiles(), new Vector2(8f, 7f), new Color(0.88f, 0.88f, 0.86f), 0.75f,
-                ProceduralTextures.TilesNormal(), 0.5f);
-            var glass = Materials.Glass(new Color(0.7f, 0.85f, 0.9f), 0.25f);
-            var red = Mat(new Color(0.85f, 0.12f, 0.1f), 0.4f);
-            var frame = Mat(new Color(0.2f, 0.2f, 0.22f), 0.6f);
+            var wall = Materials.Textured(ProceduralTextures.Plaster(), new Vector2(4f, 1f), new Color(0.94f, 0.87f, 0.75f), 0.3f);
+            var floor = Materials.Textured(ProceduralTextures.Tiles(), new Vector2(8f, 7f), new Color(0.77f, 0.72f, 0.64f), 0.38f,
+                ProceduralTextures.TilesNormal(), 0.45f);
+            var glass = Materials.Glass(new Color(0.78f, 0.9f, 0.85f), 0.18f);
+            var brand = Mat(new Color(0.065f, 0.29f, 0.23f), 0.34f);
+            var brass = Mat(new Color(0.68f, 0.46f, 0.21f), 0.55f);
+            var frame = Mat(new Color(0.07f, 0.115f, 0.105f), 0.48f);
 
             Box("StoreFloor", new Vector3(cx, -0.04f, cz), new Vector3(w, 0.1f, d), floor, true, store);
             Box("StoreCeiling", new Vector3(cx, H + 0.05f, cz), new Vector3(w, 0.1f, d), Mat(new Color(0.92f, 0.92f, 0.9f), 0.2f), true, store);
             Box("StoreBack", new Vector3(cx, H / 2f, StoreZ0 - 0.1f), new Vector3(w, H, 0.2f), wall, true, store);
             Box("StoreLeft", new Vector3(StoreX0 - 0.1f, H / 2f, cz), new Vector3(0.2f, H, d), wall, true, store);
             Box("StoreRight", new Vector3(StoreX1 + 0.1f, H / 2f, cz), new Vector3(0.2f, H, d), wall, true, store);
-            // bande rouge décorative sur les murs, plinthes
-            Box("StripeBack", new Vector3(cx, 2.6f, StoreZ0 + 0.01f), new Vector3(w, 0.3f, 0.02f), red, false, store);
-            Box("StripeL", new Vector3(StoreX0 + 0.01f, 2.6f, cz), new Vector3(0.02f, 0.3f, d), red, false, store);
-            Box("StripeR", new Vector3(StoreX1 - 0.01f, 2.6f, cz), new Vector3(0.02f, 0.3f, d), red, false, store);
+            Box("BackWallPanel", new Vector3(cx, 2.85f, StoreZ0 + 0.015f), new Vector3(w, 0.86f, 0.03f), brand, false, store);
+            Box("LeftWallTrim", new Vector3(StoreX0 + 0.01f, 2.5f, cz), new Vector3(0.02f, 0.08f, d), brass, false, store);
+            Box("RightWallTrim", new Vector3(StoreX1 - 0.01f, 2.5f, cz), new Vector3(0.02f, 0.08f, d), brass, false, store);
 
             // Façade vitrée, montants en métal, porte automatique coulissante au milieu
             Box("StoreFrontL", new Vector3((StoreX0 + doorX - 1.5f) / 2f, H / 2f, StoreZ1), new Vector3(doorX - 1.5f - StoreX0, H, 0.08f), glass, true, store);
@@ -980,20 +1400,7 @@ namespace PatchRoom.World
             Box("DoorPostL", new Vector3(doorX - 1.55f, H / 2f, StoreZ1), new Vector3(0.12f, H, 0.16f), frame, false, store);
             Box("DoorPostR", new Vector3(doorX + 1.55f, H / 2f, StoreZ1), new Vector3(0.12f, H, 0.16f), frame, false, store);
             Box("DoorHeader", new Vector3(doorX, 2.45f, StoreZ1), new Vector3(3.2f, 0.3f, 0.2f), frame, false, store);
-            Box("StoreFrontTop", new Vector3(cx, H + 0.6f, StoreZ1 + 0.12f), new Vector3(w + 0.4f, 1.3f, 0.4f), red, true, store);
-            Box("Kick", new Vector3(cx, 0.1f, StoreZ1 + 0.06f), new Vector3(w, 0.2f, 0.05f), frame, false, store);
-            // Enseigne lumineuse (logo) et petite marquise au-dessus de l'entrée
-            var sign = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.Destroy(sign.GetComponent<Collider>());
-            sign.transform.SetParent(store, false);
-            sign.transform.localPosition = new Vector3(doorX, H + 0.6f, StoreZ1 + 0.36f);
-            sign.transform.localRotation = Quaternion.Euler(0, 180f, 0);
-            sign.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
-            sign.GetComponent<Renderer>().sharedMaterial = Materials.EmissiveTexture(IconFactory.App("market"), 1.5f);
-            foreach (float side in new[] { -1f, 1f })
-                for (int k = 0; k < 3; k++)
-                    Box("SignBar", new Vector3(doorX + side * (1.6f + k * 1.4f), H + 0.6f, StoreZ1 + 0.34f), new Vector3(1.0f, 0.18f, 0.02f), Mat(Color.white, 0.5f, new Color(1.2f, 1.2f, 1.2f)), false, store);
-            Box("EntranceCanopy", new Vector3(doorX, 2.9f, StoreZ1 + 0.8f), new Vector3(4.2f, 0.12f, 1.5f), frame, false, store);
+            BuildMarketFront(store, cx, doorX, H, w, brand, frame, brass);
             // voyant OUVERT (vert) / FERMÉ (rouge) à côté de la porte
             openSign = new Material(Mat(new Color(0.1f, 0.9f, 0.3f), 0.6f, new Color(0.2f, 2f, 0.5f)));
             openSignRenderer = Box("OpenSign", new Vector3(doorX + 2.1f, 2.0f, StoreZ1 + 0.06f), new Vector3(0.6f, 0.22f, 0.04f), openSign, false, store).GetComponent<Renderer>();
@@ -1027,13 +1434,13 @@ namespace PatchRoom.World
             }
 
             // Plafond : dalles lumineuses (allumées quand c'est ouvert) + vraies lumières
-            storePanelOn = Mat(new Color(1f, 1f, 0.97f), 0.5f, new Color(1.6f, 1.6f, 1.5f));
+            storePanelOn = Mat(new Color(1f, 0.95f, 0.83f), 0.45f, new Color(1.6f, 1.43f, 1.12f));
             storePanelOff = Mat(new Color(0.6f, 0.6f, 0.6f), 0.5f);
             for (float x = StoreX0 + 2f; x < StoreX1 - 1f; x += 3f)
                 for (float z = StoreZ0 + 2f; z < StoreZ1 - 1f; z += 3f)
-                    storePanels.Add(Box("LightPanel", new Vector3(x, H - 0.01f, z), new Vector3(1.2f, 0.03f, 0.6f), storePanelOn, false, store).GetComponent<Renderer>());
+                    storePanels.Add(Box("LightPanel", new Vector3(x, H - 0.06f, z), new Vector3(0.075f, 0.03f, 2.45f), storePanelOn, false, store).GetComponent<Renderer>());
             for (int i = 0; i < 3; i++)
-                AddLight("StoreLight", new Vector3(StoreX0 + 3f + i * 5f, H - 0.3f, cz), new Color(1f, 0.98f, 0.94f), 2.2f, 10f, storeLights, store);
+                AddLight("StoreLight", new Vector3(StoreX0 + 3f + i * 5f, H - 0.3f, cz), new Color(1f, 0.92f, 0.79f), 2.2f, 10f, storeLights, store);
             AddLight("StoreLightBack", new Vector3(cx, H - 0.3f, StoreZ0 + 1.5f), new Color(1f, 0.98f, 0.94f), 1.6f, 8f, storeLights, store);
 
             // Rayons : nourriture (devant) et boissons au frais (derrière)
@@ -1042,8 +1449,11 @@ namespace PatchRoom.World
             foreach (var f in ItemCatalog.Foods) (f.isDrink ? drinks : foods).Add(f);
             Shelf(store, new Vector3(cx, 0, -21f), foods, false);
             Shelf(store, new Vector3(cx, 0, -25.5f), drinks, true);
-            AisleSign(store, new Vector3(cx, 3.0f, -21f), IconFactory.Food("tajine"), new Color(0.85f, 0.15f, 0.12f));
-            AisleSign(store, new Vector3(cx, 3.0f, -25.5f), IconFactory.Food("eau"), new Color(0.15f, 0.45f, 0.85f));
+            AisleSign(store, new Vector3(cx, 3.0f, -21f), IconFactory.Food("tajine"), new Color(0.56f, 0.25f, 0.14f));
+            AisleSign(store, new Vector3(cx, 3.0f, -25.5f), IconFactory.Food("eau"), new Color(0.09f, 0.32f, 0.42f));
+            Box("ProduceMarker", new Vector3(15.2f, 2.85f, -18.1f), new Vector3(3.2f, 0.42f, 0.08f), brand, false, store);
+            Box("ProduceHanger", new Vector3(15.2f, 3.29f, -18.1f), new Vector3(0.035f, 0.52f, 0.035f), frame, false, store);
+            MarketLabel(store, new Vector3(15.2f, 2.85f, -18.05f), "FRUITS & LÉGUMES", 0.19f, facesStreet: true);
 
             // Étagères décoratives le long des murs (épicerie : boîtes, paquets, huile...)
             WallShelf(store, new Vector3(cx, 0, StoreZ0 + 0.35f), 0f, w - 1.4f, 7);
@@ -1061,9 +1471,54 @@ namespace PatchRoom.World
 
             // Caisse : comptoir, tapis roulant, scanner, écran client, terminal de paiement, bonbons
             BuildCheckout(store);
+            Box("CheckoutMarker", new Vector3(25.4f, 2.66f, -18.6f), new Vector3(2.6f, 0.46f, 0.26f), brand, false, store);
+            Box("CheckoutHanger", new Vector3(25.4f, 3.18f, -18.6f), new Vector3(0.035f, 0.69f, 0.035f), frame, false, store);
+            MarketLabel(store, new Vector3(25.4f, 2.66f, -18.743f), "CAISSE", 0.25f, facesStreet: false);
+            MarketLabel(store, new Vector3(25.4f, 2.66f, -18.457f), "CAISSE", 0.25f, facesStreet: true);
 
             // Vigile près de l'entrée (il salue de la tête)
             Person(store, new Vector3(22.6f, 0, -17.2f), -120f, new Color(0.12f, 0.13f, 0.18f), new Color(0.1f, 0.1f, 0.12f), new Color(0.55f, 0.4f, 0.3f), false, new Color(0.08f, 0.06f, 0.05f), false);
+        }
+
+        void BuildMarketFront(Transform store, float cx, float doorX, float height, float width, Material brand, Material frame, Material brass)
+        {
+            var wood = Materials.Textured(ProceduralTextures.WoodGrain(), new Vector2(1f, 2f),
+                new Color(0.68f, 0.46f, 0.28f), 0.32f);
+            Box("MarketFascia", new Vector3(cx, height + 0.55f, StoreZ1 + 0.12f), new Vector3(width + 0.4f, 1.15f, 0.42f), brand, true, store);
+            Box("FasciaTrim", new Vector3(cx, height + 0.04f, StoreZ1 + 0.36f), new Vector3(width, 0.065f, 0.045f), brass, false, store);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Box("GlazingBase", new Vector3(cx + side * 4.75f, 0.22f, StoreZ1 + 0.075f),
+                    new Vector3(6.5f, 0.44f, 0.065f), frame, false, store);
+                for (int i = 0; i < 5; i++)
+                    Box("FasciaSlat", new Vector3(cx + side * (5.8f + i * 0.27f), height + 0.57f, StoreZ1 + 0.365f),
+                        new Vector3(0.13f, 0.83f, 0.07f), wood, false, store);
+            }
+            MarketLabel(store, new Vector3(doorX, height + 0.61f, StoreZ1 + 0.39f), "MARCHÉ MÉDINA", 0.61f, facesStreet: true);
+            Box("EntryPortal", new Vector3(doorX, 2.82f, StoreZ1 + 0.52f), new Vector3(4.35f, 0.23f, 1.23f), wood, false, store);
+            Box("EntranceLight", new Vector3(doorX, 2.69f, StoreZ1 + 0.68f), new Vector3(3.05f, 0.024f, 0.06f),
+                Mat(new Color(1f, 0.88f, 0.68f), 0.35f, new Color(1.35f, 1f, 0.62f)), false, store);
+            Box("HoursPlaque", new Vector3(doorX - 2.16f, 1.94f, StoreZ1 + 0.099f), new Vector3(0.95f, 0.31f, 0.048f), brand, false, store);
+            MarketLabel(store, new Vector3(doorX - 2.16f, 1.94f, StoreZ1 + 0.128f), $"{OpenHour:00}:00 – {CloseHour:00}:00", 0.13f, facesStreet: true);
+        }
+
+        static void MarketLabel(Transform parent, Vector3 position, string content, float size, bool facesStreet)
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) return;
+            var label = new GameObject("MarketLabel").AddComponent<TextMesh>();
+            label.transform.SetParent(parent, false);
+            label.transform.localPosition = position;
+            label.transform.localRotation = Quaternion.Euler(0f, facesStreet ? 180f : 0f, 0f);
+            label.font = font;
+            label.text = content;
+            label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            label.fontSize = 64;
+            label.characterSize = size * 0.1f;
+            label.fontStyle = FontStyle.Bold;
+            label.anchor = TextAnchor.MiddleCenter;
+            label.alignment = TextAlignment.Center;
+            label.color = new Color(1f, 0.93f, 0.79f);
         }
 
         void BuildCheckout(Transform store)
@@ -1074,7 +1529,8 @@ namespace PatchRoom.World
             var counter = Box("Checkout", new Vector3(25.4f, 0.45f, -18.6f), new Vector3(2.6f, 0.9f, 0.8f), body, true, store);
             counter.AddComponent<CheckoutCounter>();
             Box("CounterTop", new Vector3(25.4f, 0.91f, -18.6f), new Vector3(2.65f, 0.03f, 0.85f), steel, false, store);
-            Box("CounterFront", new Vector3(25.4f, 0.45f, -19.01f), new Vector3(2.6f, 0.86f, 0.02f), Mat(new Color(0.85f, 0.15f, 0.12f), 0.4f), false, store);
+            Box("CounterFront", new Vector3(25.4f, 0.45f, -19.01f), new Vector3(2.6f, 0.86f, 0.02f),
+                Materials.Textured(ProceduralTextures.WoodGrain(), new Vector2(3f, 1f), new Color(0.58f, 0.4f, 0.26f), 0.3f), false, store);
             var belt = Materials.Textured(ProceduralTextures.Shutter(), new Vector2(1f, 10f), new Color(0.15f, 0.15f, 0.16f), 0.2f);
             var beltGo = Box("Belt", new Vector3(24.75f, 0.935f, -18.6f), new Vector3(1.4f, 0.02f, 0.55f), belt, false, store);
             beltGo.transform.localRotation = Quaternion.Euler(0, 90f, 0);
@@ -1424,13 +1880,13 @@ namespace PatchRoom.World
     /// <summary>Un produit en rayon : [E] = le mettre dans le panier.</summary>
     public class ShopItem : Interactable
     {
-        public FoodItem food;
+        [System.NonSerialized] public FoodItem food;
 
         public override string Prompt
         {
             get
             {
-                if (!OutsideWorld.StoreOpen) return Loc.Raw("Fermé (ouvert de 8:00 à 21:00)");
+                if (!OutsideWorld.StoreOpen) return Loc.Raw("Fermé (ouvert de 09:00 à 22:00)");
                 var deal = Deals.For(food);
                 if (deal == null) return Loc.R("Choisir : {0} ({1} DH)", Loc.Raw(food.shortName), food.price);
                 if (deal.threeForTwo) return Loc.R("Choisir : {0} ({1} DH) - PROMO 3 pour 2", Loc.Raw(food.shortName), food.price);
@@ -1442,7 +1898,7 @@ namespace PatchRoom.World
         {
             if (!OutsideWorld.StoreOpen)
             {
-                player.ShowMessage("Le supermarché est fermé (ouvert de 8:00 à 21:00).");
+                player.ShowMessage("Le supermarché est fermé (ouvert de 09:00 à 22:00).");
                 return;
             }
             if (Time.unscaledTime - ShopPicker.LastClosed < 0.4f) return;
@@ -1470,7 +1926,7 @@ namespace PatchRoom.World
             if (b == null || world == null || world.state == null) return;
             if (!OutsideWorld.StoreOpen)
             {
-                player.ShowMessage("Le supermarché est fermé (ouvert de 8:00 à 21:00).");
+                player.ShowMessage("Le supermarché est fermé (ouvert de 09:00 à 22:00).");
                 return;
             }
             int count = b.Unpaid.Count, paidBefore = b.Paid.Count;

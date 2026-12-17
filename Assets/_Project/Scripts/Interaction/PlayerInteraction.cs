@@ -264,13 +264,14 @@ namespace PatchRoom.Interaction
         public void Nap()
         {
             if (Busy) return;
+            float gain = needs != null && needs.state != null ? needs.state.NapEnergyGain : 40f;   // lit ergonomique
             StartCoroutine(FadeAction("Petite sieste...", 1.5f, () =>
             {
-                needs.energy = Mathf.Min(100f, needs.energy + 40f);
+                needs.energy = Mathf.Min(100f, needs.energy + gain);
                 needs.hunger = Mathf.Max(0f, needs.hunger - 8f);
                 needs.thirst = Mathf.Max(0f, needs.thirst - 8f);
                 day.Advance(120f);
-            }, "2 heures de sieste : énergie +40 %. Attention aux heures limites des tickets !"));
+            }, Core.Loc.R("2 heures de sieste : énergie +{0} %. Attention aux heures limites des tickets !", Mathf.RoundToInt(gain))));
         }
 
         /// <summary>2h du matin et toujours debout : on s'endort là où on est.</summary>
@@ -281,9 +282,9 @@ namespace PatchRoom.Interaction
             StartCoroutine(FadeAction("Il est 2h du matin... tu t'endors sur place.", 2f, () =>
             {
                 needs.Sleep();
-                needs.energy = 60f;
+                needs.energy = needs.state != null ? needs.state.PassOutWakeEnergy : 60f;   // lit ergonomique
                 day.StartNextDay(9.5f);
-            }, "Réveil à 9h30, courbaturé (énergie 60 %). Couche-toi plus tôt : les clients n'attendent pas !"));
+            }, Core.Loc.R("Réveil à 9h30, courbaturé (énergie {0} %). Couche-toi plus tôt : les clients n'attendent pas !", Mathf.RoundToInt(needs.energy))));
         }
 
         public void TakeShower()

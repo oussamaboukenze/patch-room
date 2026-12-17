@@ -40,3 +40,8 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Fichiers générés localement (ajouté pendant le nettoyage)
+Assets/_Recovery/
+Assets/_Recovery.meta
+output/

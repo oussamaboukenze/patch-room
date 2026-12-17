@@ -16,7 +16,7 @@ namespace PatchRoom.Computer
         Certification academyCert;
         List<ExamQuestion> exam;
         int examIndex, examCorrect, examPicked = -1;
-        Vector2 academyScroll;
+        Vector2 academyScroll, academyCourseScroll;
         readonly System.Random examRng = new System.Random();
 
         int Today => DayCycle.Instance != null ? DayCycle.Instance.Day : 1;
@@ -36,59 +36,100 @@ namespace PatchRoom.Computer
         {
             float y = r.y + 14;
             GUI.Label(new Rect(r.x + 20, y, r.width - 40, 30), Loc.T("Certifications"), h2); y += 32;
-            GUI.Label(new Rect(r.x + 20, y, r.width - 40, 40),
-                Loc.T("Chaque certification augmente le paiement de tes missions et attire plus de clients. Achète la formation, révise, puis passe l'examen (4 bonnes réponses sur 5, un essai par jour)."), small);
-            y += 46;
+            string intro = Loc.T("Chaque certification augmente le paiement de tes missions et attire plus de clients. Achète la formation, révise, puis passe l'examen (4 bonnes réponses sur 5, un essai par jour).");
+            float introH = small.CalcHeight(new GUIContent(intro), r.width - 40);   // hauteur selon le texte (3 lignes en fenêtre étroite)
+            GUI.Label(new Rect(r.x + 20, y, r.width - 40, introH), intro, small);
+            y += introH + 6;
 
-            float rowH = 112;
+            const float rowGap = 10f;
             var area = new Rect(r.x + 20, y, r.width - 40, r.yMax - y - 10);
             float viewW = area.width - 12;
             var all = Certifications.All;
-            UIScroll.Begin(area, ref academyScroll, all.Length * rowH);
+            // Hauteur de chaque ligne calculée sur son texte : rien n'est coupé dans les autres langues
+            float total = 0;
+            foreach (var c in all) total += CertRowHeight(c, viewW) + rowGap;
+            UIScroll.Begin(area, ref academyScroll, total);
+            float rowY = 0;
             for (int i = 0; i < all.Length; i++)
             {
                 var c = all[i];
-                var row = new Rect(0, i * rowH, viewW, rowH - 10);
-                bool have = state.HasCert(c.id), bought = state.certsBought.Contains(c.id);
-                bool locked = state.reputation < c.minReputation;
-                GUI.color = have ? new Color(0.2f, 0.7f, 0.35f, 0.12f) : new Color(0, 0, 0, 0.05f);
-                GUI.DrawTexture(row, white);
-                GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(row.x + 8, row.y + 10, 64, 64), IconFactory.App("academy"), ScaleMode.ScaleToFit);
-
-                GUI.Label(new Rect(row.x + 84, row.y + 6, row.width - 300, 26), Loc.T(c.name), h2);
-                string bonus = Loc.F("Paiement des missions +{0} %", Mathf.RoundToInt(c.payBonus * 100)) +
-                               (c.repBonus > 0 ? "   " + Loc.F("Réputation +{0} par mission", c.repBonus) : "") +
-                               "   " + Loc.T("+1 client par jour");
-                GUI.Label(new Rect(row.x + 84, row.y + 34, row.width - 300, 22), bonus, small);
-                string status = have ? Loc.T("OBTENUE") :
-                                locked ? Loc.F("Il faut {0} de réputation (tu as {1})", c.minReputation, state.reputation) :
-                                bought ? Loc.T("Formation achetée : révise puis passe l'examen") :
-                                Loc.F("Formation + examen : {0} DH", c.price);
-                GUI.Label(new Rect(row.x + 84, row.y + 58, row.width - 300, 22), status, have ? subjectStyle : small);
-
-                var b1 = new Rect(row.xMax - 200, row.y + 12, 190, 34);
-                var b2 = new Rect(row.xMax - 200, row.y + 52, 190, 34);
-                if (have)
-                {
-                    if (UIButton.Draw(b1, Loc.T("Relire la fiche"), cashButton)) OpenCourse(c);
-                }
-                else if (!bought)
-                {
-                    GUI.enabled = !locked;
-                    if (UIButton.Draw(b1, Loc.F("Acheter ({0} DH)", c.price), buyButton)) BuyCourse(c);
-                    GUI.enabled = true;
-                }
-                else
-                {
-                    if (UIButton.Draw(b1, Loc.T("Réviser"), cashButton)) OpenCourse(c);
-                    bool triedToday = state.lastExamDay == Today;
-                    GUI.enabled = !triedToday;
-                    if (UIButton.Draw(b2, triedToday ? Loc.T("Examen : demain") : Loc.T("Passer l'examen"), buyButton)) StartExam(c);
-                    GUI.enabled = true;
-                }
+                float h = CertRowHeight(c, viewW);
+                DrawCertRow(new Rect(0, rowY, viewW, h), c);
+                rowY += h + rowGap;
             }
             UIScroll.End();
+        }
+
+        static float CertTextWidth(float width) => Mathf.Max(140f, width - 300f);
+
+        string CertBonusText(Certification c) =>
+            Loc.F("Paiement des missions +{0} %", Mathf.RoundToInt(c.payBonus * 100)) +
+            (c.repBonus > 0 ? "   " + Loc.F("Réputation +{0} par mission", c.repBonus) : "") +
+            "   " + Loc.T("+1 client par jour");
+
+        string CertStatusText(Certification c)
+        {
+            bool bought = state.certsBought.Contains(c.id);
+            bool locked = state.reputation < c.minReputation;
+            if (state.HasCert(c.id)) return Loc.T("OBTENUE");
+            if (locked) return Loc.F("Il faut {0} de réputation (tu as {1})", c.minReputation, state.reputation);
+            if (bought) return Loc.T("Formation achetée : révise puis passe l'examen");
+            return Loc.F("Formation + examen : {0} DH", c.price);
+        }
+
+        GUIStyle CertStatusStyle(Certification c) => state.HasCert(c.id) ? subjectStyle : small;
+
+        /// <summary>Hauteur d'une ligne de certification : le texte de gauche ne doit jamais être coupé.</summary>
+        float CertRowHeight(Certification c, float width)
+        {
+            float textW = CertTextWidth(width);
+            float bonusH = small.CalcHeight(new GUIContent(CertBonusText(c)), textW);
+            GUIStyle statusStyle = CertStatusStyle(c);
+            float statusH = statusStyle.CalcHeight(new GUIContent(CertStatusText(c)), textW);
+            float left = 36f + bonusH + 6f + statusH + 8f;   // titre (26) + bonus + statut + marge
+            return Mathf.Max(left, 94f);                       // 94 = bas des deux boutons à droite
+        }
+
+        void DrawCertRow(Rect row, Certification c)
+        {
+            bool have = state.HasCert(c.id), bought = state.certsBought.Contains(c.id);
+            bool locked = state.reputation < c.minReputation;
+            GUI.color = have ? new Color(0.2f, 0.7f, 0.35f, 0.12f) : new Color(0, 0, 0, 0.05f);
+            GUI.DrawTexture(row, white);
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(row.x + 8, row.y + 10, 64, 64), IconFactory.App("academy"), ScaleMode.ScaleToFit);
+
+            float textW = CertTextWidth(row.width);
+            GUI.Label(new Rect(row.x + 84, row.y + 6, textW, 26), Loc.T(c.name), h2);
+            float y = row.y + 36f;
+            string bonus = CertBonusText(c);
+            float bonusH = small.CalcHeight(new GUIContent(bonus), textW);
+            GUI.Label(new Rect(row.x + 84, y, textW, bonusH), bonus, small);
+            y += bonusH + 6f;
+            string status = CertStatusText(c);
+            GUIStyle statusStyle = CertStatusStyle(c);
+            GUI.Label(new Rect(row.x + 84, y, textW, statusStyle.CalcHeight(new GUIContent(status), textW)), status, statusStyle);
+
+            var b1 = new Rect(row.xMax - 200, row.y + 12, 190, 34);
+            var b2 = new Rect(row.xMax - 200, row.y + 52, 190, 34);
+            if (have)
+            {
+                if (UIButton.Draw(b1, Loc.T("Relire la fiche"), cashButton)) OpenCourse(c);
+            }
+            else if (!bought)
+            {
+                GUI.enabled = !locked;
+                if (UIButton.Draw(b1, Loc.F("Acheter ({0} DH)", c.price), buyButton)) BuyCourse(c);
+                GUI.enabled = true;
+            }
+            else
+            {
+                if (UIButton.Draw(b1, Loc.T("Réviser"), cashButton)) OpenCourse(c);
+                bool triedToday = state.lastExamDay == Today;
+                GUI.enabled = !triedToday;
+                if (UIButton.Draw(b2, triedToday ? Loc.T("Examen : demain") : Loc.T("Passer l'examen"), buyButton)) StartExam(c);
+                GUI.enabled = true;
+            }
         }
 
         void BuyCourse(Certification c)
@@ -108,6 +149,7 @@ namespace PatchRoom.Computer
             academyCert = c;
             academyView = AcademyView.Course;
             academyScroll = Vector2.zero;
+            academyCourseScroll = Vector2.zero;
         }
 
         void DrawCourse(Rect r)
@@ -115,14 +157,25 @@ namespace PatchRoom.Computer
             var c = academyCert;
             float y = r.y + 14;
             GUI.Label(new Rect(r.x + 24, y, r.width - 48, 30), Loc.F("Fiche de révision : {0}", Loc.Raw(c.name)), h2); y += 40;
+
+            // La fiche défile si elle est plus haute que la fenêtre
+            var area = new Rect(r.x + 10, y, r.width - 20, r.yMax - y - 62);
+            float w = area.width - 36;
+            string tip = Loc.T("Astuce : les missions déjà faites (et leurs fiches de cours) sont la meilleure révision.");
+            float tipH = small.CalcHeight(new GUIContent(tip), w);
+            float total = 6f + tipH + 4f;
+            foreach (var line in c.course) total += body.CalcHeight(new GUIContent("• " + line), w) + 8f;
+            UIScroll.Begin(area, ref academyCourseScroll, total);
+            float yy = 0;
             foreach (var line in c.course)
             {
-                float h = body.CalcHeight(new GUIContent("• " + line), r.width - 48);
-                GUI.Label(new Rect(r.x + 24, y, r.width - 48, h), "• " + line, body);
-                y += h + 8;
+                float h = body.CalcHeight(new GUIContent("• " + line), w);
+                GUI.Label(new Rect(14, yy, w, h), "• " + line, body);
+                yy += h + 8f;
             }
-            y += 6;
-            GUI.Label(new Rect(r.x + 24, y, r.width - 48, 40), Loc.T("Astuce : les missions déjà faites (et leurs fiches de cours) sont la meilleure révision."), small);
+            yy += 6f;
+            GUI.Label(new Rect(14, yy, w, tipH), tip, small);
+            UIScroll.End();
 
             float by = r.yMax - 52;
             if (UIButton.Draw(new Rect(r.x + 24, by, 160, 38), Loc.T("Retour"), cashButton)) academyView = AcademyView.List;
@@ -145,8 +198,9 @@ namespace PatchRoom.Computer
             var q = exam[examIndex];
             float y = r.y + 14;
             GUI.Label(new Rect(r.x + 24, y, r.width - 48, 26), Loc.F("Examen {0} - question {1} / {2}", academyCert.shortName, examIndex + 1, exam.Count), small); y += 28;
-            float qh = h2.CalcHeight(new GUIContent(q.question), r.width - 48);
-            GUI.Label(new Rect(r.x + 24, y, r.width - 48, qh), q.question, h2); y += qh + 16;
+            // h2 ne coupe pas les lignes : on utilise le style qui passe à la ligne, sinon la question est coupée
+            float qh = subjectStyle.CalcHeight(new GUIContent(q.question), r.width - 48);
+            GUI.Label(new Rect(r.x + 24, y, r.width - 48, qh), q.question, subjectStyle); y += qh + 16;
 
             for (int i = 0; i < q.choices.Length; i++)
             {
@@ -168,8 +222,9 @@ namespace PatchRoom.Computer
             if (examPicked >= 0)
             {
                 y += 6;
-                string verdict = examPicked == q.answer ? Loc.T("Juste !") : Loc.T("Faux.");
-                GUI.Label(new Rect(r.x + 24, y, r.width - 48, 50), verdict + " " + q.explanation, body);
+                string verdict = (examPicked == q.answer ? Loc.T("Juste !") : Loc.T("Faux.")) + " " + q.explanation;
+                float vh = body.CalcHeight(new GUIContent(verdict), r.width - 48);   // hauteur selon le texte
+                GUI.Label(new Rect(r.x + 24, y, r.width - 48, vh), verdict, body);
                 if (UIButton.Draw(new Rect(r.xMax - 224, r.yMax - 52, 200, 38),
                         examIndex + 1 < exam.Count ? Loc.T("Question suivante") : Loc.T("Voir le résultat"), buyButton))
                 {

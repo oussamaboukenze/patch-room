@@ -1,0 +1,199 @@
+{
+  "id": "011",
+  "title": "Le tableau de bord reste en ligne",
+  "reward": 725,
+  "signature": "Leïla",
+  "requireInvestigation": true,
+  "ticket": {
+    "from": "leila@atlas-distribution.ma",
+    "priority": "HAUTE",
+    "subject": "Alerte sur une base de données après une mise à jour",
+    "body": [
+      "Notre tableau de bord doit rester disponible pour les équipes.",
+      "Une alerte a signalé l’ouverture d’un port après la dernière mise à jour. J’ai joint la fiche de changement dans changement.txt et le dernier relevé dans inventaire.txt.",
+      "Peux-tu corriger l’exposition et vérifier la protection du fichier de configuration ?"
+    ]
+  },
+  "role": [
+    "Tu interviens sur le serveur de reporting d’Atlas Distribution.",
+    "Compare les services autorisés avec l’inventaire avant de modifier le pare-feu."
+  ],
+  "machine": {
+    "hostname": "atlas-reporting",
+    "files": [
+      {
+        "name": "changement.txt",
+        "lines": [
+          "Changement CHG-117 approuvé",
+          "Accès public autorisé : HTTPS sur le port 443.",
+          "La base de données est réservée au serveur de reporting. Aucun accès public ne doit rester ouvert.",
+          "Le fichier /etc/reporting.conf doit être lisible et modifiable uniquement par root."
+        ]
+      },
+      {
+        "name": "inventaire.txt",
+        "lines": [
+          "Relevé après mise à jour",
+          "443/tcp : tableau de bord HTTPS public.",
+          "5432/tcp : PostgreSQL, détecté sur toutes les interfaces.",
+          "Le service de reporting continue à utiliser sa connexion locale."
+        ]
+      },
+      {
+        "name": "/etc/reporting.conf",
+        "lines": [
+          "database_host=127.0.0.1",
+          "database_name=reporting",
+          "read_only=true"
+        ]
+      }
+    ],
+    "permissions": [
+      {
+        "file": "/etc/reporting.conf",
+        "mode": "644",
+        "owner": "root"
+      }
+    ],
+    "ports": [
+      {
+        "port": 443,
+        "service": "https",
+        "address": "0.0.0.0"
+      },
+      {
+        "port": 5432,
+        "service": "postgresql",
+        "address": "0.0.0.0"
+      }
+    ]
+  },
+  "objectives": [
+    {
+      "id": "dashboard",
+      "label": "Tableau de bord HTTPS accessible",
+      "type": "portAllowed",
+      "port": 443
+    },
+    {
+      "id": "database",
+      "label": "Accès public à la base bloqué",
+      "type": "portBlocked",
+      "port": 5432
+    },
+    {
+      "id": "config",
+      "label": "Configuration protégée",
+      "type": "fileMode",
+      "file": "/etc/reporting.conf",
+      "mode": "600"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Confirmer les accès autorisés",
+      "instruction": "Lis la fiche de changement du client.",
+      "explanation": [
+        "La fiche confirme que le port 443 doit rester accessible."
+      ],
+      "hints": [
+        "Relis le message du client pour retrouver le document.",
+        "Utilise cat pour afficher changement.txt.",
+        "Tape : cat changement.txt"
+      ],
+      "doneWhen": {
+        "type": "fileRead",
+        "file": "changement.txt"
+      }
+    },
+    {
+      "title": "Identifier l’écart",
+      "instruction": "Compare le relevé réseau avec la fiche de changement.",
+      "explanation": [
+        "Le port de la base est ouvert alors que le service n’en a pas besoin publiquement."
+      ],
+      "hints": [
+        "Relis le message du client pour retrouver le document.",
+        "Utilise cat pour afficher inventaire.txt.",
+        "Tape : cat inventaire.txt"
+      ],
+      "doneWhen": {
+        "type": "fileRead",
+        "file": "inventaire.txt"
+      }
+    },
+    {
+      "title": "Limiter l’exposition",
+      "instruction": "Bloque l’accès public à la base de données.",
+      "explanation": [
+        "Le pare-feu bloque les connexions publiques à la base."
+      ],
+      "hints": [
+        "Vise le port de la base repéré dans le relevé.",
+        "ufw deny accepte un numéro de port.",
+        "Tape : ufw deny 5432"
+      ],
+      "doneWhen": {
+        "type": "objective",
+        "objective": "database"
+      }
+    },
+    {
+      "title": "Protéger la configuration",
+      "instruction": "Applique les droits de lecture et d’écriture réservés au propriétaire.",
+      "explanation": [
+        "La configuration est réservée à son propriétaire."
+      ],
+      "hints": [
+        "La fiche indique quel fichier protéger.",
+        "Le mode 600 donne lecture et écriture au propriétaire seulement.",
+        "Tape : chmod 600 /etc/reporting.conf"
+      ],
+      "doneWhen": {
+        "type": "objective",
+        "objective": "config"
+      }
+    }
+  ],
+  "debrief": [
+    "Incident : la mise à jour a exposé publiquement le port de la base.",
+    "Correction : le port de la base a été bloqué et les droits de configuration ont été resserrés.",
+    "Vérification : contrôle le pare-feu, les permissions et la disponibilité du tableau de bord."
+  ],
+  "lesson": [
+    "Une fiche de changement indique quels services doivent rester accessibles.",
+    "Compare l’état attendu à l’état observé avant de modifier les règles de filtrage."
+  ],
+  "quiz": [
+    {
+      "question": "Quel service doit rester public ?",
+      "choices": [
+        "PostgreSQL",
+        "HTTPS",
+        "Tous les services"
+      ],
+      "answer": 1,
+      "explanation": "Le tableau de bord a besoin de HTTPS."
+    },
+    {
+      "question": "Que signifie le mode 600 ?",
+      "choices": [
+        "Lecture et écriture pour le propriétaire",
+        "Lecture pour tout le monde",
+        "Exécution publique"
+      ],
+      "answer": 0,
+      "explanation": "Seul le propriétaire a des droits."
+    },
+    {
+      "question": "Que vérifier après la correction ?",
+      "choices": [
+        "Seulement le nombre de journaux",
+        "La couleur du terminal",
+        "Le filtrage et la disponibilité du tableau de bord"
+      ],
+      "answer": 2,
+      "explanation": "On vérifie à la fois la sécurité et la continuité du service."
+    }
+  ]
+}

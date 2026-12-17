@@ -45,7 +45,7 @@ namespace PatchRoom.Missions
             MissionData m;
             switch (kind)
             {
-                case 0: m = BruteForce(rng, c); break;
+                case 0: m = BruteForce(rng, c, compareSources: (index / 4) % 2 == 1); break;
                 case 1: m = Miner(rng, c); break;
                 case 2: m = Exposed(rng, c); break;
                 default: m = Backdoor(rng, c); break;
@@ -96,7 +96,7 @@ namespace PatchRoom.Missions
 
         // ---------- 1. Force brute ----------
 
-        static MissionData BruteForce(Random r, Client c)
+        static MissionData BruteForce(Random r, Client c, bool compareSources)
         {
             string user = Users[r.Next(Users.Length)];
             string weak = user + (2020 + r.Next(6));
@@ -107,12 +107,12 @@ namespace PatchRoom.Missions
             var log = new List<string>();
             int fails = 8 + r.Next(10);
             for (int i = 0; i < fails; i++)
-                log.Add($"{Stamp(r, hour, ref min, ref sec)} {host} sshd[{3000 + i * 4}]: Failed password for {user} from {attacker} port {40000 + r.Next(20000)} ssh2");
+                log.Add($"{Stamp(r, hour, ref min, ref sec)} {host} sshd[{3000 + i * 4}]: Failed password for {user} from {(compareSources ? office : attacker)} port {40000 + r.Next(20000)} ssh2");
             log.Add($"{Stamp(r, hour, ref min, ref sec)} {host} sshd[{3100}]: Accepted password for {user} from {attacker} port {40000 + r.Next(20000)} ssh2");
             log.Insert(0, $"Nov 25 18:{10 + r.Next(40):00}:{r.Next(60):00} {host} sshd[2101]: Accepted password for {user} from {office} port 51022 ssh2");
             log.Add($"Nov 26 09:{r.Next(60):00}:{r.Next(60):00} {host} sshd[4100]: Accepted password for {user} from {office} port 52310 ssh2");
 
-            return new MissionData
+            var data = new MissionData
             {
                 title = $"Connexion suspecte chez {c.company}",
                 ticket = new TicketData
@@ -154,15 +154,57 @@ namespace PatchRoom.Missions
                     Step("Changer le mot de passe", $"Change le mot de passe :  passwd {user}", Obj("pwd"),
                         new[] { "[OK] L'attaquant ne peut plus utiliser l'ancien mot de passe." },
                         new[] { $"Le mot de passe '{weak}' était trop facile à deviner.", "La commande s'appelle passwd.", $"Tape  passwd {user}  puis un mot de passe fort, ex : Olive-Vent-73!" }),
-                    Step("Bloquer l'attaquant", $"Bloque l'attaquant :  ufw deny {attacker}", Obj("ip"),
+                    Step("Bloquer l'attaquant", "Bloque l'adresse de la connexion suspecte.", Obj("ip"),
                         new[] { "[OK] L'adresse de l'attaquant est bloquée." },
-                        new[] { "Le pare-feu s'appelle ufw.", $"L'IP de l'attaquant est {attacker}.", $"Tape exactement :  ufw deny {attacker}" })
+                        new[] { "Reprends l'adresse repérée dans le journal.", "La commande est ufw deny, suivie de l'adresse.", $"Tape exactement :  ufw deny {attacker}" })
                 },
                 lesson = new[] { "FICHE DE COURS : FORCE BRUTE", "",
                     "1. Beaucoup de 'Failed password' en peu de temps = un programme qui devine les mots de passe.",
                     $"2. '{weak}' (prénom + année) fait partie des premiers essais des pirates.",
                     "3. Réparer : mot de passe fort + bloquer l'IP. Prévenir : MFA + fail2ban + pas de mot de passe en clair." },
                 quiz = PickQuiz(r, BruteQuiz)
+            };
+            if (compareSources) AddAccessComparison(data, office, attacker);
+            return data;
+        }
+
+        static void AddAccessComparison(MissionData data, string office, string attacker)
+        {
+            data.ticket.body[1] = " Notre équipe réseau a laissé son relevé des accès dans bureau.log.";
+            data.machine.files = data.machine.files.Append(File("bureau.log",
+                $"Adresse du bureau : {office}",
+                "Intervention prévue cette nuit : certains essais de connexion du bureau ont échoué.",
+                "Aucun accès externe n'a été autorisé.")).ToArray();
+            data.steps[1] = Step("Vérifier les accès prévus", "Lis le relevé de l'équipe réseau.", Read("bureau.log"),
+                new[] { "[OK] Les essais ratés du bureau correspondent à une intervention prévue." },
+                new[] { "Le client mentionne un relevé dans son mail.", "Utilise cat pour lire le relevé.", "Tape exactement : cat bureau.log" });
+            data.steps[2] = Step("Comparer les deux journaux", "Identifie la connexion réussie qui ne vient pas du bureau.",
+                Grep("auth.log", "Accepted", attacker),
+                new[] { "[OK] L'adresse externe a réussi à se connecter sans les échecs observés du côté du bureau." },
+                new[] { "Compare les réussites de auth.log à l'adresse de bureau.log.", "Utilise grep pour filtrer sur Accepted.", "Tape exactement : grep Accepted auth.log" });
+            data.lesson = new[]
+            {
+                "FICHE DE COURS : CONNEXION NON AUTORISÉE",
+                "Les échecs ont une explication connue. La connexion externe réussie justifie la correction.",
+                "Les journaux ne suffisent pas à établir comment le mot de passe a été obtenu."
+            };
+            data.debrief = new[]
+            {
+                "Incident : un accès externe a réussi pendant une intervention interne autorisée.",
+                "Correction : le mot de passe a été remplacé et l'adresse externe bloquée.",
+                "Vérification : contrôle le pare-feu et compare les nouvelles connexions au relevé du bureau."
+            };
+            data.quiz = new[]
+            {
+                Q("Quel élément a permis d'écarter les échecs du bureau ?",
+                    new[] { "Le relevé de l'intervention", "Le nom du serveur", "Le nombre de lignes du journal" },
+                    0, "Le relevé associe l'adresse du bureau à une intervention prévue."),
+                Q("Quel événement prouve qu'un accès externe a réussi ?",
+                    new[] { "Un échec interne", "Une connexion Accepted depuis une adresse externe", "Une mise à jour" },
+                    1, "Accepted indique que la connexion a réussi."),
+                Q("Comment vérifier la correction ?",
+                    new[] { "Effacer le journal", "Fermer le terminal", "Contrôler la règle et surveiller les connexions" },
+                    2, "La règle vérifie le blocage et les journaux montrent les connexions suivantes.")
             };
         }
 

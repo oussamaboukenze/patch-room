@@ -35,6 +35,7 @@ namespace PatchRoom.Player
         float baseFov = -1f;
         Camera cam;
         Vector3 pivotBase;
+        bool pivotCaptured;
 
         public bool InputEnabled { get; set; } = true;
 
@@ -49,12 +50,18 @@ namespace PatchRoom.Player
         void Awake()
         {
             controller = GetComponent<CharacterController>();
-            if (cameraPivot != null) pivotBase = cameraPivot.localPosition;
         }
 
         void Update()
         {
             if (!InputEnabled) return;
+
+            // Hauteur normale des yeux : lue la 1re fois ici (dans Awake, la caméra n'est pas encore placée à 1,65 m)
+            if (!pivotCaptured && cameraPivot != null)
+            {
+                pivotBase = cameraPivot.localPosition;
+                pivotCaptured = true;
+            }
 
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
