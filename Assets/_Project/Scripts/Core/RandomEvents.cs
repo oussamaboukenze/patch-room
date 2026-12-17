@@ -74,7 +74,13 @@ namespace PatchRoom.Core
             planned = Kind.None;
             if (d <= 2 || !state.CanWork || rng.NextDouble() > 0.4) return;   // pas d'imprévu pendant la formation
             double r = rng.NextDouble();
-            planned = r < 0.35 ? Kind.PowerCut : r < 0.7 ? Kind.InternetDown : Kind.Attack;
+            Kind kind = r < 0.35 ? Kind.PowerCut : r < 0.7 ? Kind.InternetDown : Kind.Attack;
+            // Box fibre : la panne d'internet est parfois évitée
+            if (kind == Kind.InternetDown && rng.NextDouble() > state.InternetOutageChanceMultiplier) kind = Kind.None;
+            // VPN : l'attaque contre ton PC devient plus rare
+            if (kind == Kind.Attack && rng.NextDouble() > state.PersonalAttackChanceMultiplier) kind = Kind.None;
+            planned = kind;
+            if (planned == Kind.None) return;
             plannedAt = Mathf.Lerp(9f * 60f, 17f * 60f, (float)rng.NextDouble());
             Debug.Log($"[PatchRoom] Imprévu prévu jour {d} : {planned} à {DayCycle.Format(plannedAt)}");
         }
@@ -100,7 +106,8 @@ namespace PatchRoom.Core
                     break;
 
                 case Kind.InternetDown:
-                    duration = 30f + rng.Next(60);
+                    // Box fibre : les pannes sont plus courtes
+                    duration = Mathf.Max(10f, (30f + rng.Next(60)) * state.InternetOutageDurationMultiplier);
                     endsAt = day.Minutes + duration;
                     Outage.InternetDown = true;
                     Outage.Hotspot = false;

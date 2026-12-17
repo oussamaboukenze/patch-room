@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using PatchRoom.Core;
+using PatchRoom.Life;
 using PatchRoom.Missions;
 using PatchRoom.Terminal;
 using UnityEngine;
@@ -405,6 +406,123 @@ namespace PatchRoom.EditorTools.Tests
             {
                 UnityEngine.Object.DestroyImmediate(go);
             }
+        }
+
+        [Test]
+        public void GameState_ToolUpgradeLevelsChangeBonuses()
+        {
+            var go = new GameObject("TestToolLevels");
+            try
+            {
+                var state = go.AddComponent<GameState>();
+                Assert.AreEqual(0, state.UpgradeLevel("usb128"));
+                Assert.AreEqual(1f, state.TicketTimeMultiplier, 0.001f);
+
+                // Ancienne sauvegarde : outil présent dans ownedTools seulement -> niveau 1
+                state.ownedTools.Add("usb128");
+                Assert.AreEqual(1, state.UpgradeLevel("usb128"));
+
+                // Niveaux 2 et 3
+                state.upgradeLevels["usb128"] = 3;
+                state.upgradeLevels["rpi5"] = 2;
+                state.upgradeLevels["ecran"] = 3;
+                state.upgradeLevels["casque"] = 3;
+                state.upgradeLevels["fido2"] = 2;
+                state.upgradeLevels["livre"] = 3;
+                Assert.AreEqual(1.57f, state.MissionPayMultiplier, 0.001f);   // 1 + 0,12 + 0,15 + 0,30
+                Assert.AreEqual(0.60f, state.EnergyDrainMultiplier, 0.001f);
+                Assert.AreEqual(0.35f, state.PhishingLossMultiplier, 0.001f);
+                Assert.AreEqual(15, state.PhishingReportBonusExtra);
+                Assert.AreEqual(25, state.QuizBonusExtra);
+                Assert.AreEqual(3, state.MissionRepBonus);
+
+                // Niveau max : Upgrade refuse ; sinon il monte d'un niveau
+                Assert.IsFalse(state.Upgrade("ecran"));
+                Assert.IsTrue(state.Upgrade("rpi5"));
+                Assert.AreEqual(3, state.UpgradeLevel("rpi5"));
+
+                // Prix : niveau 2 = 1,5 x, niveau 3 = 2,5 x le prix de base
+                Assert.AreEqual(1800, Upgrades.Find("ecran").PriceFor(1));
+                Assert.AreEqual(3000, Upgrades.Find("ecran").PriceFor(2));
+                Assert.AreEqual(0, Upgrades.Find("ecran").PriceFor(3));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void GameState_PcBedFibreSoftwareUpgradesWork()
+        {
+            var go = new GameObject("TestUpgrades");
+            try
+            {
+                var state = go.AddComponent<GameState>();
+
+                // Phase 2 : PC (0 à 3)
+                Assert.AreEqual(1f, state.TicketTimeMultiplier, 0.001f);
+                state.upgradeLevels["pc"] = 1;
+                Assert.AreEqual(1.10f, state.TicketTimeMultiplier, 0.001f);
+                state.upgradeLevels["pc"] = 3;
+                Assert.AreEqual(1.30f, state.TicketTimeMultiplier, 0.001f);
+                Assert.AreEqual(1500, Upgrades.Find("pc").PriceFor(0));
+                Assert.AreEqual(5500, Upgrades.Find("pc").PriceFor(2));
+
+                // Phase 3 : lit
+                state.upgradeLevels["lit"] = 1;
+                Assert.AreEqual(15f, state.SleepHungerLoss, 0.001f);
+                Assert.AreEqual(70f, state.PassOutWakeEnergy, 0.001f);
+                Assert.AreEqual(50f, state.NapEnergyGain, 0.001f);
+                state.upgradeLevels["lit"] = 3;
+                Assert.AreEqual(5f, state.SleepHungerLoss, 0.001f);
+                Assert.AreEqual(90f, state.PassOutWakeEnergy, 0.001f);
+                Assert.AreEqual(70f, state.NapEnergyGain, 0.001f);
+
+                // Phase 3 : box fibre
+                state.upgradeLevels["fibre"] = 1;
+                Assert.AreEqual(0.6f, state.InternetOutageChanceMultiplier, 0.001f);
+                Assert.AreEqual(0.8f, state.InternetOutageDurationMultiplier, 0.001f);
+                state.upgradeLevels["fibre"] = 3;
+                Assert.AreEqual(0.2f, state.InternetOutageChanceMultiplier, 0.001f);
+                Assert.AreEqual(0.4f, state.InternetOutageDurationMultiplier, 0.001f);
+
+                // Phase 4 : logiciels (achat unique, niveau 1)
+                Assert.AreEqual(1f, state.PersonalAttackChanceMultiplier, 0.001f);
+                Assert.AreEqual(0f, state.PersonalFixTimeBonus, 0.001f);
+                Assert.AreEqual(1f, state.PersonalTheftMultiplier, 0.001f);
+                state.upgradeLevels["vpn"] = 1;
+                state.upgradeLevels["antivirus"] = 1;
+                state.upgradeLevels["sauvegarde"] = 1;
+                Assert.AreEqual(0.5f, state.PersonalAttackChanceMultiplier, 0.001f);
+                Assert.AreEqual(60f, state.PersonalFixTimeBonus, 0.001f);
+                Assert.AreEqual(0.5f, state.PersonalTheftMultiplier, 0.001f);
+                Assert.AreEqual(0.75f, state.PhishingLossMultiplier, 0.001f);
+                state.upgradeLevels["fido2"] = 1;
+                Assert.AreEqual(0.375f, state.PhishingLossMultiplier, 0.001f);   // 0,5 x 0,75
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void Upgrades_ToolPricesMatchStoreAndLevelFormula()
+        {
+            foreach (var item in ItemCatalog.Tools)
+            {
+                var def = Upgrades.Find(item.id);
+                Assert.IsNotNull(def, "UpgradeDef manquant pour " + item.id);
+                Assert.AreEqual(item.price, def.PriceFor(0));
+                Assert.AreEqual(Mathf.RoundToInt(item.price * 1.5f), def.PriceFor(1));
+                Assert.AreEqual(Mathf.RoundToInt(item.price * 2.5f), def.PriceFor(2));
+                Assert.AreEqual(3, def.maxLevel);
+                Assert.AreEqual(def.maxLevel + 1, def.effects.Length);
+                Assert.AreEqual(def.maxLevel, def.prices.Length);
+            }
+            Assert.AreEqual(400, Upgrades.Find("vpn").PriceFor(0));
+            Assert.AreEqual(300, Upgrades.Find("sauvegarde").PriceFor(0));
         }
     }
 }

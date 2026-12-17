@@ -103,8 +103,10 @@ namespace PatchRoom.Life
         public void Sleep()
         {
             energy = 100f;
-            hunger = Mathf.Max(0f, hunger - 20f);
-            thirst = Mathf.Max(0f, thirst - 20f);
+            // Lit ergonomique : on a moins faim et moins soif au réveil
+            float loss = state != null ? state.SleepHungerLoss : 20f;
+            hunger = Mathf.Max(0f, hunger - loss);
+            thirst = Mathf.Max(0f, thirst - loss);
         }
 
         /// <summary>Une douche : propre à 100 %, et un petit coup de fraîcheur.</summary>

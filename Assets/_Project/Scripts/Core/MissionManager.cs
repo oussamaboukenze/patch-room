@@ -209,6 +209,10 @@ namespace PatchRoom.Core
             float now = Mathf.Max(arrival, day != null ? day.Minutes : arrival);
             float deadline = number == 1 ? 20f * 60f
                 : Mathf.Min(21.5f * 60f, now + 150f + (float)rng.NextDouble() * 120f);
+            // PC plus puissant (tour d'atelier) : plus de temps avant l'heure limite
+            float timeMult = state != null ? state.TicketTimeMultiplier : 1f;
+            if (number != 1 && timeMult > 1f)
+                deadline = Mathf.Min(21.5f * 60f, now + (deadline - now) * timeMult);
             var t = new Ticket
             {
                 number = number,
@@ -386,7 +390,10 @@ namespace PatchRoom.Core
             int number = PersonalBase + Mathf.Abs(variant) % personalFiles.Length;
             var m = LoadMission(number);
             if (m == null) return null;
-            var t = new Ticket { number = number, mission = m, pay = 0, personal = true, deadline = day.Minutes + minutesToFix };
+            // Antivirus Pro (+60 min) et PC plus puissant (multiplicateur de temps)
+            float fixTime = minutesToFix + (state != null ? state.PersonalFixTimeBonus : 0f);
+            float fixMult = state != null ? state.TicketTimeMultiplier : 1f;
+            var t = new Ticket { number = number, mission = m, pay = 0, personal = true, deadline = day.Minutes + fixTime * fixMult };
             var e = mail.Add(m.Data.ticket.from, $"URGENT : {t.Subject}  -  à régler avant {DayCycle.Format(t.deadline)}",
                 string.Join("\n", m.Data.ticket.body) + "\n\n------------------------------------------\n" +
                 $"C'EST TON PROPRE PC : pas de paiement, mais si ce n'est pas réglé avant {DayCycle.Format(t.deadline)},\n" +
@@ -416,6 +423,8 @@ namespace PatchRoom.Core
         {
             t.expired = true;
             int stolen = Mathf.Min(state.money, 300 + rng.Next(5) * 100);
+            // Sauvegarde cloud : la moitié de l'argent volé est récupérée
+            if (state.PersonalTheftMultiplier < 1f) stolen = Mathf.RoundToInt(stolen * state.PersonalTheftMultiplier);
             if (stolen > 0) state.Debit(stolen, Loc.Raw("Virement frauduleux (PC piraté)"));
             state.reputation = Mathf.Max(0, state.reputation - 5);
             Sfx.Play("error");

@@ -13,7 +13,7 @@ namespace PatchRoom.Core
     [Serializable]
     public class SaveData
     {
-        public int version = 4;
+        public int version = 5;
         public string savedAt;
 
         public int money;
@@ -31,6 +31,7 @@ namespace PatchRoom.Core
         public List<string> transactions = new List<string>();
         public List<string> notes = new List<string>();
         public List<string> ownedTools = new List<string>();
+        public List<string> upgradeLevels = new List<string>();   // "ecran:2", "pc:1"...
         public List<string> certsBought = new List<string>(), certs = new List<string>();
         public int lastExamDay;
         public bool trainingRequired, linuxCertified;   // anciennes sauvegardes : false = formation optionnelle
@@ -128,6 +129,7 @@ namespace PatchRoom.Core
                     transactions = new List<string>(state.transactions),
                     notes = new List<string>(state.notes),
                     ownedTools = new List<string>(state.ownedTools),
+                    upgradeLevels = state.upgradeLevels.Where(kv => kv.Value > 0).Select(kv => kv.Key + ":" + kv.Value).ToList(),
                     certsBought = new List<string>(state.certsBought),
                     certs = new List<string>(state.certs),
                     lastExamDay = state.lastExamDay,
@@ -228,6 +230,16 @@ namespace PatchRoom.Core
             Replace(state.transactions, d.transactions);
             Replace(state.notes, d.notes);
             Replace(state.ownedTools, d.ownedTools);
+            // Niveaux des outils et améliorations (anciennes sauvegardes : liste vide, outils = niveau 1)
+            state.upgradeLevels.Clear();
+            if (d.upgradeLevels != null)
+                foreach (var entry in d.upgradeLevels)
+                {
+                    int sep = entry.LastIndexOf(':');
+                    int lvl;
+                    if (sep > 0 && int.TryParse(entry.Substring(sep + 1), out lvl) && lvl > 0)
+                        state.upgradeLevels[entry.Substring(0, sep)] = lvl;
+                }
             Replace(state.certsBought, d.certsBought);
             Replace(state.certs, d.certs);
             state.lastExamDay = d.lastExamDay;

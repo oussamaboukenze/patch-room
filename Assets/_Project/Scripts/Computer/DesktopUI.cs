@@ -51,7 +51,8 @@ namespace PatchRoom.Computer
         Window lastTitleWindow;
 
         Email selectedMail;
-        Vector2 mailListScroll, mailBodyScroll, storeScroll, bankScroll, immoScroll;
+        Vector2 mailListScroll, mailBodyScroll, storeScroll, upgradeScroll, bankScroll, immoScroll;
+        bool storeUpgradesTab;   // PatchStore : false = Outils, true = Améliorations
         bool confirmDeleteRead;
         string toast;
         float toastUntil;
@@ -740,43 +741,104 @@ namespace PatchRoom.Computer
         {
             float y = r.y + 14;
             GUI.Label(new Rect(r.x + 20, y, r.width - 40, 30), Loc.F("Ton solde : {0} DH", state.money), h2); y += 34;
-            string activeBonus = StoreBonusSummary();
-            GUI.Label(new Rect(r.x + 20, y, r.width - 40, 22),
-                string.IsNullOrEmpty(activeBonus)
-                    ? Loc.T("Les achats arrivent dans ton armoire (elle s'ouvre toute seule) et donnent des bonus permanents. Le livre se lit avec [E].")
-                    : Loc.T("Bonus actifs : ") + activeBonus, small);
-            y += 32;
 
-            float rowH = 84;
+            // Onglets : Outils (achat + niveaux) et Améliorations (PC, confort, logiciels)
+            var tabTools = new Rect(r.x + 20, y, 150, 32);
+            var tabUpgrades = new Rect(r.x + 178, y, 190, 32);
+            if (UIButton.Draw(tabTools, Loc.T("Outils"), storeUpgradesTab ? listItem : listItemSelected)) storeUpgradesTab = false;
+            if (UIButton.Draw(tabUpgrades, Loc.T("Améliorations"), storeUpgradesTab ? listItemSelected : listItem)) storeUpgradesTab = true;
+            y += 40;
+
+            // Ligne des bonus actifs : hauteur calculée pour ne jamais être coupée
+            string activeBonus = StoreBonusSummary();
+            string bonusLine = string.IsNullOrEmpty(activeBonus)
+                ? Loc.T("Les achats arrivent dans ton armoire (elle s'ouvre toute seule) et donnent des bonus permanents. Le livre se lit avec [E].")
+                : Loc.T("Bonus actifs : ") + activeBonus;
+            float bonusH = Mathf.Max(22f, small.CalcHeight(new GUIContent(bonusLine), r.width - 40));
+            GUI.Label(new Rect(r.x + 20, y, r.width - 40, bonusH), bonusLine, small);
+            y += bonusH + 8;
+
+            float rowH = 116f;
             var area = new Rect(r.x + 20, y, r.width - 40, r.yMax - y - 10);
             float viewW = area.width - 12;
-            UIScroll.Begin(area, ref storeScroll, ItemCatalog.Tools.Length * rowH);
-            for (int i = 0; i < ItemCatalog.Tools.Length; i++)
+            if (!storeUpgradesTab)
             {
-                var item = ItemCatalog.Tools[i];
-                var row = new Rect(0, i * rowH, viewW, rowH - 8);
-                GUI.color = new Color(0, 0, 0, 0.05f);
-                GUI.DrawTexture(row, white);
-                GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(row.x + 8, row.y + 6, 64, 64), IconFactory.Tool(item.id), ScaleMode.ScaleToFit);
-
-                GUI.Label(new Rect(row.x + 84, row.y + 8, row.width - 290, 26), Loc.T(item.name), h2);
-                GUI.Label(new Rect(row.x + 84, row.y + 34, row.width - 290, 38), Loc.T(item.description), small);
-                GUI.Label(new Rect(row.xMax - 200, row.y + 22, 80, 30), $"{item.price} DH", h2);
-
-                bool owned = state.ownedTools.Contains(item.id);
-                if (!owned)
+                UIScroll.Begin(area, ref storeScroll, ItemCatalog.Tools.Length * rowH);
+                for (int i = 0; i < ItemCatalog.Tools.Length; i++)
                 {
-                    if (UIButton.Draw(new Rect(row.xMax - 112, row.y + 20, 102, 36), Loc.T("Acheter"), buyButton)) Buy(item);
+                    var item = ItemCatalog.Tools[i];
+                    var def = Upgrades.Find(item.id);
+                    if (def == null) continue;
+                    DrawStoreRow(new Rect(0, i * rowH, viewW, rowH - 8), def, item, state.UpgradeLevel(item.id));
                 }
-                else
-                {
-                    // Déjà acheté : il est dans l'armoire. Ce bouton ouvre l'armoire et affiche une flèche jusqu'à lui.
-                    GUI.Label(new Rect(row.xMax - 200, row.y + 50, 190, 22), Loc.T("Dans ton armoire"), small);
-                    if (UIButton.Draw(new Rect(row.xMax - 142, row.y + 12, 132, 36), Loc.T("Où est-il ?"), cashButton)) ShowWhere(item);
-                }
+                UIScroll.End();
             }
-            UIScroll.End();
+            else
+            {
+                var list = Upgrades.NonTools;
+                UIScroll.Begin(area, ref upgradeScroll, list.Length * rowH);
+                for (int i = 0; i < list.Length; i++)
+                {
+                    var def = list[i];
+                    DrawStoreRow(new Rect(0, i * rowH, viewW, rowH - 8), def, null, state.UpgradeLevel(def.id));
+                }
+                UIScroll.End();
+            }
+        }
+
+        /// <summary>Une ligne du PatchStore : outil (item != null) ou amélioration (item == null).</summary>
+        void DrawStoreRow(Rect row, UpgradeDef def, StoreItem item, int level)
+        {
+            float leftW = row.width - 320f;
+            float rightX = row.xMax - 206f;
+            GUI.color = new Color(0, 0, 0, 0.05f);
+            GUI.DrawTexture(row, white);
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(row.x + 8, row.y + 10, 64, 64), IconFactory.Tool(def.id), ScaleMode.ScaleToFit);
+
+            GUI.Label(new Rect(row.x + 84, row.y + 6, leftW, 26), Loc.T(item != null ? item.name : def.name), h2);
+            GUI.Label(new Rect(row.x + 84, row.y + 32, leftW, 18), Loc.F("Niveau {0}/{1}", level, def.maxLevel), small);
+            string current = def.EffectAt(level);
+            GUI.Label(new Rect(row.x + 84, row.y + 50, leftW, 46),
+                string.IsNullOrEmpty(current) && item != null
+                    ? Loc.T(item.description)
+                    : Loc.F("Bonus actuel : {0}", Loc.R(current)), small);
+
+            // Outil pas encore acheté : prix + bouton Acheter
+            if (item != null && level <= 0)
+            {
+                GUI.Label(new Rect(rightX, row.y + 22, 80, 30), $"{def.PriceFor(0)} DH", h2);
+                if (UIButton.Draw(new Rect(row.xMax - 112, row.y + 20, 102, 36), Loc.T("Acheter"), buyButton)) Buy(item);
+                return;
+            }
+
+            if (level < def.maxLevel)
+            {
+                if (UIButton.Draw(new Rect(rightX, row.y + 6, 194, 32), Loc.F("Améliorer ({0} DH)", def.PriceFor(level)), buyButton)) BuyUpgrade(def.id);
+                GUI.Label(new Rect(rightX, row.y + 42, 194, 34), Loc.F("Bonus suivant : {0}", Loc.R(def.EffectAt(level + 1))), small);
+            }
+            else
+                GUI.Label(new Rect(rightX, row.y + 14, 194, 28), Loc.T("Niveau max"), h2);
+
+            // Outils seulement : ouvre l'armoire et affiche une flèche jusqu'à l'objet
+            if (item != null && UIButton.Draw(new Rect(rightX, row.y + 80, 194, 24), Loc.T("Où est-il ?"), cashButton)) ShowWhere(item);
+        }
+
+        /// <summary>Achète le niveau suivant d'un outil ou d'une amélioration (débit + notification).</summary>
+        void BuyUpgrade(string id)
+        {
+            var def = Upgrades.Find(id);
+            if (def == null) return;
+            int level = state.UpgradeLevel(id);
+            if (level >= def.maxLevel) return;
+            int price = def.PriceFor(level);
+            if (!state.TrySpend(price, Loc.R("Amélioration : {0}", Loc.Raw(def.name))))
+            {
+                Notify(Loc.R("Solde insuffisant : il te faut {0} DH. Réussis des missions pour gagner de l'argent.", price));
+                return;
+            }
+            state.Upgrade(id);
+            Notify(Loc.R("Amélioré : {0} est maintenant niveau {1}. {2}", Loc.Raw(def.name), level + 1, Loc.R(def.EffectAt(level + 1))));
         }
 
         void Buy(StoreItem item)
@@ -793,6 +855,7 @@ namespace PatchRoom.Computer
                 return;
             }
             state.ownedTools.Add(item.id);
+            state.upgradeLevels[item.id] = 1;   // niveau 1 de l'outil (les niveaux 2 et 3 s'achètent dans l'onglet Outils)
             wardrobe.OpenDoors();
             if (wardrobe.LastAdded != null) Interaction.Waypoint.Set(wardrobe.LastAdded.transform, Loc.Raw(item.name));
             Notify(Loc.R("{0} acheté ! Il est dans ton armoire (elle est ouverte). Quitte le PC et suis la flèche jaune.", Loc.Raw(item.name)));
@@ -819,8 +882,14 @@ namespace PatchRoom.Computer
             if (payPct > 0) parts.Add(Loc.F("+{0}% paiement", payPct));
             if (state.MissionRepBonus > 0) parts.Add(Loc.F("+{0} rép./mission", state.MissionRepBonus));
             if (state.QuizBonusExtra > 0) parts.Add(Loc.F("+{0} DH/question", state.QuizBonusExtra));
-            if (state.EnergyDrainMultiplier < 1f) parts.Add(Loc.T("-20% fatigue"));
-            if (state.HasTool("fido2")) parts.Add(Loc.T("protection phishing"));
+            if (state.EnergyDrainMultiplier < 1f) parts.Add(Loc.F("-{0}% fatigue", Mathf.RoundToInt((1f - state.EnergyDrainMultiplier) * 100f)));
+            if (state.HasTool("fido2")) parts.Add(Loc.F("protection phishing (+{0} DH/piège)", state.PhishingReportBonusExtra));
+            if (state.TicketTimeMultiplier > 1f) parts.Add(Loc.F("temps tickets +{0}%", Mathf.RoundToInt((state.TicketTimeMultiplier - 1f) * 100f)));
+            if (state.NapEnergyGain > 40f) parts.Add(Loc.F("lit : sieste +{0}%", Mathf.RoundToInt(state.NapEnergyGain)));
+            if (state.InternetOutageChanceMultiplier < 1f) parts.Add(Loc.F("pannes internet -{0}%", Mathf.RoundToInt((1f - state.InternetOutageChanceMultiplier) * 100f)));
+            if (state.HasTool("vpn")) parts.Add(Loc.T("attaques PC -50%"));
+            if (state.HasTool("antivirus")) parts.Add(Loc.T("antivirus"));
+            if (state.HasTool("sauvegarde")) parts.Add(Loc.T("sauvegarde cloud"));
             return string.Join(" | ", parts);
         }
 
